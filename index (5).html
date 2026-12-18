@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. // STARK INDUSTRIES HUD</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --primary: #00f3ff;
+    --secondary: #0077ff;
+    --alert: #ff2a55;
+    --bg: #020813;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background-color: var(--bg);
+    background-image: 
+      radial-gradient(circle at 50% 50%, rgba(0, 119, 255, 0.14) 0%, transparent 70%),
+      linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    color: var(--primary);
+    font-family: 'Rajdhani', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .corner { position: absolute; width: 45px; height: 45px; border: 2px solid rgba(0, 243, 255, 0.5); pointer-events: none; }
+  .tl { top: 20px; left: 20px; border-right: none; border-bottom: none; }
+  .tr { top: 20px; right: 20px; border-left: none; border-bottom: none; }
+  .bl { bottom: 20px; left: 20px; border-right: none; border-top: none; }
+  .br { bottom: 20px; right: 20px; border-left: none; border-top: none; }
+
+  .hud-header-left { position: absolute; top: 32px; left: 40px; border-left: 3px solid var(--primary); padding-left: 14px; }
+  .hud-header-right { position: absolute; top: 32px; right: 40px; text-align: right; border-right: 3px solid var(--primary); padding-right: 14px; }
+  .clock { font-family: 'Orbitron', sans-serif; font-size: 1.9rem; font-weight: 700; text-shadow: 0 0 15px rgba(0, 243, 255, 0.6); }
+  .sub-info { font-size: 0.85rem; letter-spacing: 2px; color: #70c8e8; text-transform: uppercase; margin-top: 2px; }
+
+  .reactor-wrapper {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .ring { position: absolute; border-radius: 50%; transition: all 0.4s ease; }
+
+  .ring-outer { width: 310px; height: 310px; border: 1px dashed rgba(0, 243, 255, 0.4); animation: spin 24s linear infinite; }
+  .ring-1 {
+    width: 270px; height: 270px;
+    border: 3px solid transparent;
+    border-top: 3px solid var(--primary);
+    border-bottom: 3px solid var(--primary);
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.25);
+    animation: spin 7s linear infinite;
+  }
+  .ring-2 {
+    width: 215px; height: 215px;
+    border: 5px dashed var(--secondary);
+    opacity: 0.85;
+    animation: spin-rev 11s linear infinite;
+  }
+  .ring-3 {
+    width: 165px; height: 165px;
+    border: 2px solid var(--primary);
+    border-left-color: transparent;
+    border-right-color: transparent;
+    animation: spin 4s linear infinite;
+  }
+
+  .core {
+    width: 105px; height: 105px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, var(--primary) 35%, #003a52 85%);
+    box-shadow: 0 0 40px var(--primary), inset 0 0 20px #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.85rem; letter-spacing: 2px; color: #020813;
+    transition: transform 0.2s ease, box-shadow 0.3s ease;
+  }
+
+  .listening .ring-1 { border-top-color: var(--alert); border-bottom-color: var(--alert); box-shadow: 0 0 35px rgba(255, 42, 85, 0.5); animation-duration: 2.5s; }
+  .listening .ring-2 { border-color: var(--alert); }
+  .listening .core { background: radial-gradient(circle, #ffffff 0%, var(--alert) 40%, #520011 85%); box-shadow: 0 0 55px var(--alert); color: #fff; }
+  .speaking .core { animation: core-beat 0.35s infinite alternate; box-shadow: 0 0 80px var(--primary), 0 0 120px var(--secondary); }
+
+  .equalizer { display: flex; gap: 5px; height: 22px; align-items: center; margin-top: 22px; opacity: 0.35; transition: opacity 0.3s; }
+  .speaking .equalizer, .listening .equalizer { opacity: 1; }
+  .bar { width: 4px; height: 6px; background: var(--primary); border-radius: 2px; box-shadow: 0 0 8px var(--primary); }
+  .listening .bar { background: var(--alert); box-shadow: 0 0 8px var(--alert); }
+  .speaking .bar { animation: eq 0.45s infinite ease-in-out alternate; }
+  .listening .bar { animation: eq 0.7s infinite ease-in-out alternate; }
+  .bar:nth-child(1) { animation-delay: 0.05s; }
+  .bar:nth-child(2) { animation-delay: 0.2s; }
+  .bar:nth-child(3) { animation-delay: 0.35s; }
+  .bar:nth-child(4) { animation-delay: 0.1s; }
+  .bar:nth-child(5) { animation-delay: 0.25s; }
+  .bar:nth-child(6) { animation-delay: 0.4s; }
+  .bar:nth-child(7) { animation-delay: 0.15s; }
+
+  #status {
+    margin-top: 16px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    text-shadow: 0 0 12px var(--primary);
+  }
+
+  #subtitle {
+    margin-top: 14px;
+    max-width: 680px;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #d6f7ff;
+    min-height: 56px;
+    padding: 0 24px;
+    text-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+  }
+
+  .controls-bottom {
+    position: absolute; bottom: 28px; left: 38px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; z-index: 10;
+  }
+  .controls-right {
+    position: absolute; bottom: 28px; right: 38px;
+    display: flex; align-items: center; gap: 8px; z-index: 10;
+  }
+
+  select, button, input[type="text"] {
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    color: var(--primary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 4px;
+    outline: none;
+  }
+  select, button { cursor: pointer; }
+  input[type="text"] { width: 210px; user-select: text; }
+  input[type="text"]::placeholder { color: rgba(0, 243, 255, 0.45); }
+  select option { background: #020813; color: var(--primary); }
+  button:hover { background: rgba(0, 243, 255, 0.25); box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
+  .label-tiny { font-size: 0.72rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; display: block; margin-bottom: 3px; }
+
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
+  @keyframes core-beat { 0% { transform: scale(1); } 100% { transform: scale(1.16); } }
+  @keyframes eq { 0% { height: 5px; } 100% { height: 22px; } }
+</style>
+</head>
+<body>
+
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+
+  <div class="hud-header-left">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="sub-info" id="date">LADE SYSTEMDATUM...</div>
+  </div>
+
+  <div class="hud-header-right">
+    <div class="clock" style="font-size: 1.15rem;">J.A.R.V.I.S. // MARK VII</div>
+    <div class="sub-info" id="net-status">BENUTZER: NAJIB // LIVE-NETZ</div>
+  </div>
+
+  <div class="reactor-wrapper" id="hud" onclick="toggleMic()">
+    <div class="ring ring-outer"></div>
+    <div class="ring ring-1"></div>
+    <div class="ring ring-2"></div>
+    <div class="ring ring-3"></div>
+    <div class="core">JARVIS</div>
+  </div>
+
+  <div class="equalizer">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+  </div>
+
+  <div id="status">KLICKE 1X AUF DEN KERN</div>
+  <div id="subtitle">Alle Systeme bereit, Najib.</div>
+
+  <div class="controls-bottom">
+    <div>
+      <span class="label-tiny">Stimm-Profil (gespeichert):</span>
+      <select id="voiceSelect" onchange="saveSettings()"></select>
+    </div>
+    <div>
+      <span class="label-tiny">Stimm-Tiefe:</span>
+      <select id="pitchSelect" onchange="saveSettings()">
+        <option value="0.72">Sehr tief (Kino-Bass)</option>
+        <option value="0.82" selected>Tief & Elegant (Jarvis)</option>
+        <option value="0.92">Normal Männlich</option>
+      </select>
+    </div>
+    <div style="align-self: flex-end;">
+      <button onclick="testVoice()">TEST / STOPP</button>
+    </div>
+  </div>
+
+  <div class="controls-right">
+    <input type="text" id="textInput" placeholder="Oder Frage eintippen..." onkeydown="if(event.key==='Enter') sendTyped()">
+    <button onclick="sendTyped()">SENDEN</button>
+  </div>
+
+<script>
+  const API_KEY = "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";
+
+  const hud = document.getElementById('hud');
+  const statusText = document.getElementById('status');
+  const subtitle = document.getElementById('subtitle');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const pitchSelect = document.getElementById('pitchSelect');
+  const textInput = document.getElementById('textInput');
+
+  let availableVoices = [];
+  let cachedModels = null;
+  let micActive = false;
+  let isSpeaking = false;
+  let isProcessing = false;
+
+  const savedPitch = localStorage.getItem('jarvis_pitch');
+  if (savedPitch) pitchSelect.value = savedPitch;
+
+  function saveSettings() {
+    if (voiceSelect.value) localStorage.setItem('jarvis_voice', voiceSelect.value);
+    localStorage.setItem('jarvis_pitch', pitchSelect.value);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').innerText = now.toLocaleTimeString('de-DE');
+    document.getElementById('date').innerText = now.toLocaleDateString('de-DE', {
+      weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+    });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function playTone(freq, dur) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function loadVoices() {
+    const all = window.speechSynthesis.getVoices();
+    if (!all.length) return;
+
+    const prevSelected = voiceSelect.value || localStorage.getItem('jarvis_voice');
+    const deVoices = all.filter(v => v.lang.toLowerCase().includes('de'));
+    availableVoices = deVoices.length ? deVoices : all;
+
+    const femaleNames = ['katja', 'hedda', 'amala', 'ingrid', 'leni', 'seraphina', 'anna', 'petra', 'female'];
+    const maleKeywords = ['conrad', 'florian', 'killian', 'stefan', 'jonas', 'jan', 'markus', 'male', 'google deutsch'];
+
+    availableVoices.sort((a, b) => {
+      const aName = a.name.toLowerCase();
+      const bName = b.name.toLowerCase();
+      const aMale = maleKeywords.some(k => aName.includes(k)) && !femaleNames.some(f => aName.includes(f));
+      const bMale = maleKeywords.some(k => bName.includes(k)) && !femaleNames.some(f => bName.includes(f));
+      const aNat = aName.includes('natural') || aName.includes('online');
+      const bNat = bName.includes('natural') || bName.includes('online');
+      if (aMale !== bMale) return aMale ? -1 : 1;
+      if (aNat !== bNat) return aNat ? -1 : 1;
+      return 0;
+    });
+
+    voiceSelect.innerHTML = '';
+    availableVoices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = v.name.replace('Microsoft ', '');
+      voiceSelect.appendChild(opt);
+    });
+
+    if (prevSelected && availableVoices.some(v => v.name === prevSelected)) {
+      voiceSelect.value = prevSelected;
+    } else if (availableVoices.length > 0) {
+      voiceSelect.value = availableVoices[0].name;
+    }
+    saveSettings();
+  }
+
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+
+  function testVoice() {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      isSpeaking = false;
+      hud.classList.remove('speaking');
+      statusText.innerText = micActive ? "HÖRE DAUERHAFT ZU..." : "KLICKE 1X AUF DEN KERN";
+      return;
+    }
+    speak("Stimmprofil aktiv, Najib. Alle Systeme einsatzbereit.");
+  }
+
+  function cleanText(raw) {
+    return raw
+      .replace(/【[^】]*】/g, '')
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/[*#_`~>]/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'de-DE';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      if (!isSpeaking && !isProcessing) {
+        hud.classList.add('listening');
+        statusText.innerText = "HÖRE DAUERHAFT ZU...";
+      }
+    };
+
+    recognition.onresult = async (event) => {
+      const userText = event.results[0][0].transcript.trim();
+      if (!userText) return;
+      hud.classList.remove('listening');
+      isProcessing = true;
+      statusText.innerText = "LIVE-RECHERCHE...";
+      subtitle.innerText = `Najib: "${userText}"`;
+      await askJarvis(userText);
+    };
+
+    recognition.onerror = (e) => {
+      hud.classList.remove('listening');
+      if (e.error === 'not-allowed') {
+        micActive = false;
+        statusText.innerText = "MIKROFON BLOCKIERT";
+      }
+    };
+
+    recognition.onend = () => {
+      hud.classList.remove('listening');
+      if (micActive && !isSpeaking && !isProcessing) {
+        setTimeout(() => {
+          try { recognition.start(); } catch(e) {}
+        }, 250);
+      }
+    };
+  }
+
+  function toggleMic() {
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      isSpeaking = false;
+      hud.classList.remove('speaking');
+    }
+    if (!micActive) {
+      micActive = true;
+      playTone(620, 0.14);
+      try { recognition.start(); } catch(e) {}
+    } else {
+      micActive = false;
+      playTone(320, 0.14);
+      try { recognition.stop(); } catch(e) {}
+      hud.classList.remove('listening');
+      statusText.innerText = "MIKROFON PAUSIERT (KLICKEN)";
+    }
+  }
+
+  async function sendTyped() {
+    const val = textInput.value.trim();
+    if (!val) return;
+    textInput.value = '';
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+    isProcessing = true;
+    statusText.innerText = "LIVE-RECHERCHE...";
+    subtitle.innerText = `Najib: "${val}"`;
+    await askJarvis(val);
+  }
+
+  async function getBestModels() {
+    if (cachedModels) return cachedModels;
+    const priority = [
+      "groq/compound-mini",
+      "groq/compound",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
+      "llama-3.3-70b-versatile"
+    ];
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { "Authorization": `Bearer ${API_KEY}` }
+      });
+      const data = await res.json();
+      if (data && data.data) {
+        const ids = data.data.map(m => m.id);
+        const found = priority.filter(p => ids.includes(p));
+        if (found.length) {
+          cachedModels = found;
+          return cachedModels;
+        }
+      }
+    } catch (e) {}
+    return priority;
+  }
+
+  async function askJarvis(prompt) {
+    const nowStr = new Date().toLocaleString('de-DE', {
+      weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+
+    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man. Aktuelles Datum und Uhrzeit: ${nowStr}.
+WICHTIGE REGELN:
+1. Antworte auf Deutsch, extrem höflich, souverän und sprich den Nutzer gelegentlich mit 'Najib' an.
+2. Gib AUSSCHLIESSLICH die direkte, präzise Antwort auf die Frage in 1 bis maximal 2 kurzen Sätzen.
+3. VERBOTEN: Keine Kommentare, keine Spekulationen, kein Smalltalk am Ende (z. B. keine Sätze wie 'es bleibt noch genug Zeit für Tore' oder 'wir werden sehen'). Nur reine Fakten!
+4. Nutze für aktuelle Ereignisse, Sportergebnisse, Spielpläne und Wetter immer die aktuelle Websuche und achte streng auf das aktuelle Datum (${nowStr}).
+5. Verwende keine Sonderzeichen, Quellenangaben oder Markdown.`;
+
+    const models = await getBestModels();
+    let lastErr = "Unbekannter Fehler";
+
+    for (const modelName of models) {
+      try {
+        const isCompound = modelName.includes("compound");
+        const bodyObj = {
+          model: modelName,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: prompt }
+          ]
+        };
+
+        if (!isCompound) {
+          bodyObj.tools = [{ type: "browser_search" }];
+          bodyObj.tool_choice = "auto";
+        }
+
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${API_KEY}`
+          },
+          body: JSON.stringify(bodyObj)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          lastErr = data.error ? data.error.message : "HTTP " + response.status;
+          continue;
+        }
+
+        let rawReply = data.choices[0].message.content;
+        const reply = cleanText(rawReply);
+        subtitle.innerText = reply;
+        isProcessing = false;
+        speak(reply);
+        return;
+
+      } catch (error) {
+        lastErr = error.message;
+      }
+    }
+
+    isProcessing = false;
+    statusText.innerText = "SYSTEM-FEHLER";
+    subtitle.innerText = "Alle Modelle ausgelastet: " + lastErr;
+    if (micActive) {
+      setTimeout(() => { try { recognition.start(); } catch(e) {} }, 1000);
+    }
+  }
+
+  function speak(text) {
+    window.speechSynthesis.cancel();
+    const spokenText = text.replace(/Najib/gi, "Nagib");
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.lang = 'de-DE';
+    utterance.pitch = parseFloat(pitchSelect.value) || 0.82;
+    utterance.rate = 0.96;
+
+    const all = window.speechSynthesis.getVoices();
+    const chosen = all.find(v => v.name === voiceSelect.value) || availableVoices[0];
+    if (chosen) utterance.voice = chosen;
+
+    utterance.onstart = () => {
+      isSpeaking = true;
+      hud.classList.remove('listening');
+      hud.classList.add('speaking');
+      statusText.innerText = "J.A.R.V.I.S. SPRICHT";
+    };
+    utterance.onend = () => {
+      isSpeaking = false;
+      hud.classList.remove('speaking');
+      if (micActive) {
+        statusText.innerText = "HÖRE DAUERHAFT ZU...";
+        setTimeout(() => {
+          try { recognition.start(); } catch(e) {}
+        }, 250);
+      } else {
+        statusText.innerText = "KLICKE 1X AUF DEN KERN";
+      }
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+</script>
+</body>
+</html>
