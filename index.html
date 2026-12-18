@@ -256,8 +256,6 @@
   let micActive = false;
   let isSpeaking = false;
   let isProcessing = false;
-
-  // Gesprächsgedächtnis (merkt sich bis zu 12 Nachrichten im laufenden Thema)
   let chatHistory = [];
 
   const savedPitch = localStorage.getItem('jarvis_pitch');
@@ -476,7 +474,6 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
 3. KURZ & PRÄZISE: Antworte auf Deutsch, höflich und souverän (sprich den Nutzer gelegentlich mit 'Najib' an) in 1 bis maximal 2 kurzen Sätzen.
 4. VERBOTEN: Keine Spekulationen, kein Smalltalk am Ende, keine Quellenzeichen oder Markdown.`;
 
-    // Aktuelle Frage zum Verlauf hinzufügen
     chatHistory.push({ role: "user", content: prompt });
     if (chatHistory.length > 12) {
       chatHistory = chatHistory.slice(chatHistory.length - 12);
@@ -499,7 +496,7 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
 
         if (!isCompound) {
           bodyObj.tools = [{ type: "browser_search" }];
-          bodyObj.tool_choice = "required";
+          bodyObj.tool_choice = "auto";
         }
 
         const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -521,7 +518,6 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
         let rawReply = data.choices[0].message.content;
         const reply = cleanText(rawReply);
 
-        // Antwort im Gedächtnis speichern für Rückfragen
         chatHistory.push({ role: "assistant", content: reply });
 
         subtitle.innerText = reply;
@@ -534,7 +530,6 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
       }
     }
 
-    // Bei Fehler letzte Nutzerfrage wieder aus dem Verlauf nehmen
     chatHistory.pop();
     isProcessing = false;
     statusText.innerText = "SYSTEM-FEHLER";
