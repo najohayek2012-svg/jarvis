@@ -217,8 +217,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK X</div>
-    <div class="sub-info" id="net-status">NAJIB // LERNFÄHIGES GPS</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XI</div>
+    <div class="sub-info" id="net-status">NAJIB // PC & WEB CONTROL</div>
   </div>
 
   <div id="musicWidget">
@@ -270,7 +270,7 @@
   </div>
 
   <div class="controls-right">
-    <input type="text" id="textInput" placeholder="Frage oder 'Spiel Musik...' " onkeydown="if(event.key==='Enter') sendTyped()">
+    <input type="text" id="textInput" placeholder="Frage oder 'Öffne YouTube...'" onkeydown="if(event.key==='Enter') sendTyped()">
     <button onclick="sendTyped()">SENDEN</button>
   </div>
 
@@ -353,7 +353,6 @@
         const city = a.city || a.town || a.village || a.municipality || "";
         const district = a.suburb || a.city_district || "";
 
-        // Wenn WLAN-Ortung ungenau ist (> 40m), keine falsche Nachbar-Hausnummer raten
         const preciseStreet = (acc <= 40 && house) ? `${road}${house}` : `${road} (Bereich${house})`;
         exactLocationText = `${preciseStreet}, ${postcode} ${city} ${district ? '(' + district + ')' : ''}`.trim();
         gpsInfo.innerText = `GPS: ${preciseStreet}, ${city}`.toUpperCase();
@@ -443,7 +442,7 @@
       statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. Turbo-Mikrofon, kalibriertes GPS und Audio-Stream sind bereit.");
+    speak("Stimmprofil aktiv, Najib. PC-Steuerung, Web-Befehle und Audio-Stream sind einsatzbereit.");
   }
 
   function cleanText(raw) {
@@ -454,6 +453,90 @@
       .replace(/[*#_`~>]/g, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
+  }
+
+  // PC- & WEB-STEUERUNG: Erkennt Befehle wie "Öffne YouTube", "Starte Taschenrechner", "Suche nach...", "Öffne WhatsApp"
+  function handleSystemCommand(userText) {
+    const lower = userText.toLowerCase().replace(/[.!?]+$/, '').trim();
+
+    // Suchbefehle auf YouTube oder Google
+    const ytSearchMatch = lower.match(/^(?:suche|such|finde)\s+(?:auf\s+youtube\s+(?:nach\s+)?|nach\s+)(.+?)(?:\s+auf\s+youtube)?$/i);
+    if (lower.includes("auf youtube") && (lower.startsWith("suche") || lower.startsWith("such") || lower.startsWith("öffne"))) {
+      const q = userText.replace(/^(?:suche|such|öffne|auf youtube|nach)\s+/gi, '').replace(/\s+auf\s+youtube$/i, '').trim();
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank');
+      return `Ich öffne die YouTube-Suche für ${q}, Najib.`;
+    }
+
+    const googleSearchMatch = lower.match(/^(?:google|suche nach|such nach|suche)\s+(.+)$/i);
+    if (googleSearchMatch && !lower.includes("youtube")) {
+      const q = googleSearchMatch[1].trim();
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+      return `Ich habe die Google-Suche für ${q} geöffnet, Najib.`;
+    }
+
+    // Direktes Öffnen von Webseiten & Windows-System-Apps
+    const openMatch = lower.match(/^(?:öffne|starte|mach|mache|zeig|zeige|geh auf|gehe auf)\s+(?:bitte\s+|mal\s+|mir\s+|den\s+|die\s+|das\s+)*(.+?)(?:\s+auf|\s+an)?$/i);
+    if (!openMatch) return null;
+
+    const target = openMatch[1].trim();
+
+    const webTargets = [
+      { keys: ['youtube', 'you tube'], url: 'https://www.youtube.com', name: 'YouTube' },
+      { keys: ['tiktok', 'tik tok'], url: 'https://www.tiktok.com', name: 'TikTok' },
+      { keys: ['instagram', 'insta'], url: 'https://www.instagram.com', name: 'Instagram' },
+      { keys: ['netflix'], url: 'https://www.netflix.com', name: 'Netflix' },
+      { keys: ['twitch'], url: 'https://www.twitch.tv', name: 'Twitch' },
+      { keys: ['google'], url: 'https://www.google.de', name: 'Google' },
+      { keys: ['gmail', 'e-mails', 'emails', 'mails', 'postfach'], url: 'https://mail.google.com', name: 'Gmail' },
+      { keys: ['maps', 'google maps', 'karte', 'navigation'], url: 'https://maps.google.com', name: 'Google Maps' },
+      { keys: ['amazon'], url: 'https://www.amazon.de', name: 'Amazon' },
+      { keys: ['chatgpt'], url: 'https://chatgpt.com', name: 'ChatGPT' },
+      { keys: ['github'], url: 'https://github.com', name: 'GitHub' },
+      { keys: ['transfermarkt'], url: 'https://www.transfermarkt.de', name: 'Transfermarkt' },
+      { keys: ['kicker'], url: 'https://www.kicker.de', name: 'Kicker' },
+      { keys: ['wetter'], url: 'https://www.wetter.com', name: 'Wetter.com' }
+    ];
+
+    for (const item of webTargets) {
+      if (item.keys.some(k => target === k || target.includes(k))) {
+        window.open(item.url, '_blank');
+        return `Ich öffne ${item.name}, Najib.`;
+      }
+    }
+
+    // Windows Desktop-Apps über System-Protokolle
+    const desktopApps = [
+      { keys: ['taschenrechner', 'rechner', 'calculator'], uri: 'ms-calculator:', name: 'den Taschenrechner' },
+      { keys: ['einstellungen', 'systemsteuerung', 'settings'], uri: 'ms-settings:', name: 'die Windows-Einstellungen' },
+      { keys: ['spotify'], uri: 'spotify:', name: 'Spotify' },
+      { keys: ['whatsapp'], uri: 'whatsapp:', name: 'WhatsApp' },
+      { keys: ['discord'], uri: 'discord:', name: 'Discord' },
+      { keys: ['steam'], uri: 'steam://open/main', name: 'Steam' },
+      { keys: ['microsoft store', 'store', 'app store'], uri: 'ms-windows-store:', name: 'den Microsoft Store' },
+      { keys: ['kamera', 'webcam'], uri: 'microsoft.windows.camera:', name: 'die Kamera' },
+      { keys: ['wecker', 'uhr', 'timer'], uri: 'ms-clock:', name: 'die Uhr-App' },
+      { keys: ['kalender'], uri: 'outlookcal:', name: 'den Kalender' },
+      { keys: ['mail', 'outlook'], uri: 'mailto:', name: 'das Mail-Programm' },
+      { keys: ['paint', 'zeichnen'], uri: 'ms-paint:', name: 'Paint' },
+      { keys: ['word'], uri: 'ms-word:', name: 'Microsoft Word' },
+      { keys: ['excel'], uri: 'ms-excel:', name: 'Microsoft Excel' },
+      { keys: ['powerpoint'], uri: 'ms-powerpoint:', name: 'Microsoft PowerPoint' }
+    ];
+
+    for (const app of desktopApps) {
+      if (app.keys.some(k => target === k || target.includes(k))) {
+        window.location.href = app.uri;
+        return `Ich starte ${app.name} auf deinem PC, Najib.`;
+      }
+    }
+
+    // Wenn eine Domain genannt wurde (z. B. "öffne bild.de")
+    if (/^[a-z0-9-]+\.[a-z]{2,}$/i.test(target)) {
+      window.open(`https://${target}`, '_blank');
+      return `Ich öffne ${target}, Najib.`;
+    }
+
+    return null;
   }
 
   async function playMusicQuery(query) {
@@ -569,7 +652,7 @@
 
     const lower = userText.toLowerCase();
 
-    // Wenn der Nutzer seine Hausnummer/Adresse per Sprache korrigiert
+    // 1. Adresse per Sprache kalibrieren
     const addrMatch = userText.match(/(?:ich wohne|ich bin|meine adresse ist|hausnummer|bei nummer|ich bin bei)\s+(.+)/i);
     if (addrMatch && (lower.includes("hausnummer") || lower.includes("straße") || lower.includes("strasse") || lower.includes("wohne") || /\d{1,3}[a-z]?/i.test(addrMatch[1]))) {
       let corrected = addrMatch[1].replace(/[.!?]+$/, '').trim();
@@ -588,6 +671,7 @@
       return;
     }
 
+    // 2. Musik stoppen oder starten
     if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
       closeMusic();
       isProcessing = false;
@@ -602,6 +686,16 @@
       return;
     }
 
+    // 3. PC-Apps & Webseiten öffnen
+    const sysReply = handleSystemCommand(userText);
+    if (sysReply) {
+      isProcessing = false;
+      subtitle.innerText = sysReply;
+      speak(sysReply);
+      return;
+    }
+
+    // 4. Normale KI-Frage mit Echtzeit-Suche
     statusText.innerText = "VERARBEITE...";
     await askJarvis(userText);
   }
