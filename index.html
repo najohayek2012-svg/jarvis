@@ -134,6 +134,25 @@
     text-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
   }
 
+  #actionLinkBox {
+    display: none;
+    margin-top: 10px;
+  }
+  #actionLinkBtn {
+    display: inline-block;
+    background: rgba(0, 243, 255, 0.18);
+    border: 1px solid var(--primary);
+    color: #ffffff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.82rem;
+    letter-spacing: 1.5px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    text-decoration: none;
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.35);
+    cursor: pointer;
+  }
+
   #musicWidget {
     display: none;
     position: absolute;
@@ -217,8 +236,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XII</div>
-    <div class="sub-info" id="net-status">NAJIB // FULL SYSTEM ACCESS</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XIV</div>
+    <div class="sub-info" id="net-status">NAJIB // SMART VOICE + SYSTEM</div>
   </div>
 
   <div id="musicWidget">
@@ -248,6 +267,9 @@
 
   <div id="status">KLICKE 1X AUF DEN KERN</div>
   <div id="subtitle">Alle Systeme bereit, Najib.</div>
+  <div id="actionLinkBox">
+    <a id="actionLinkBtn" href="#" target="_blank">↗ JETZT ÖFFNEN</a>
+  </div>
 
   <div class="controls-bottom">
     <div>
@@ -288,6 +310,8 @@
   const audioPlayer = document.getElementById('audioPlayer');
   const musicTitle = document.getElementById('musicTitle');
   const ytFallback = document.getElementById('ytFallback');
+  const actionLinkBox = document.getElementById('actionLinkBox');
+  const actionLinkBtn = document.getElementById('actionLinkBtn');
 
   let availableVoices = [];
   let cachedModels = null;
@@ -307,6 +331,7 @@
 
   function resetMemory() {
     chatHistory = [];
+    actionLinkBox.style.display = 'none';
     playTone(440, 0.12);
     subtitle.innerText = "Gesprächsspeicher geleert. Neues Thema bereit, Najib.";
   }
@@ -442,11 +467,12 @@
       statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. PC-Steuerung und Web-Zugriff sind bereit.");
+    speak("Stimmprofil aktiv, Najib. System-Zugriff und Schnellstart sind bereit.");
   }
 
   function cleanText(raw) {
     return raw
+      .replace(/\[OPEN:[^\]]*\]/gi, '')
       .replace(/【[^】]*】/g, '')
       .replace(/\[[^\]]*\]/g, '')
       .replace(/https?:\/\/\S+/g, '')
@@ -455,37 +481,32 @@
       .trim();
   }
 
-  // Zuverlässiges Öffnen von Links & Windows-Apps auch in der Desktop-App (PWA)
-  function openTargetUrl(url, isAppUri) {
+  function openTargetUrl(url, label, isAppUri) {
+    actionLinkBtn.href = url;
+    actionLinkBtn.innerText = `↗ ${label.toUpperCase()} DIREKT STARTEN`;
     if (isAppUri) {
-      const a = document.createElement('a');
-      a.href = url;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      actionLinkBtn.removeAttribute('target');
+      actionLinkBox.style.display = 'block';
+      window.location.href = url;
       return;
     }
-    const win = window.open(url, '_blank');
+    actionLinkBtn.setAttribute('target', '_blank');
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
     if (!win || win.closed || typeof win.closed === 'undefined') {
-      const a = document.createElement('a');
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      actionLinkBox.style.display = 'block';
+    } else {
+      actionLinkBox.style.display = 'none';
     }
   }
 
   function handleSystemCommand(userText) {
-    // Vorangestelltes "Jarvis" oder "Hey Jarvis" entfernen
     const cleaned = userText.replace(/^(?:hey\s+|hi\s+|hallo\s+|ok\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '').trim();
     const lower = cleaned.toLowerCase().replace(/[.!?]+$/, '').trim();
 
-    if (lower.includes("youtube") && (lower.includes("suche") || lower.includes("such") || lower.includes("nach"))) {
-      const q = cleaned.replace(/(?:suche|such|öffne|auf youtube|youtube|nach|bitte|mal)/gi, '').trim();
+    if (lower.includes("youtube") && (lower.includes("suche") || lower.includes("such") || lower.includes("nach") || lower.includes("video"))) {
+      const q = cleaned.replace(/(?:suche|such|öffne|auf youtube|youtube|nach|bitte|mal|mir|ein|video|von)/gi, '').trim();
       if (q) {
-        openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, false);
+        openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, `YouTube: ${q}`, false);
         return `Ich öffne die YouTube-Suche für ${q}, Najib.`;
       }
     }
@@ -493,18 +514,17 @@
     const googleSearchMatch = lower.match(/^(?:google|suche nach|such nach|suche)\s+(.+)$/i);
     if (googleSearchMatch && !lower.includes("youtube")) {
       const q = googleSearchMatch[1].trim();
-      openTargetUrl(`https://www.google.com/search?q=${encodeURIComponent(q)}`, false);
+      openTargetUrl(`https://www.google.com/search?q=${encodeURIComponent(q)}`, `Google: ${q}`, false);
       return `Ich habe die Google-Suche für ${q} geöffnet, Najib.`;
     }
 
-    const openMatch = lower.match(/^(?:kannst du\s+|würdest du\s+)?(?:bitte\s+|mal\s+)?(?:öffne|oeffne|starte|mach|mache|zeig|zeige|geh auf|gehe auf)\s+(?:bitte\s+|mal\s+|mir\s+|den\s+|die\s+|das\s+)*(.+?)(?:\s+auf|\s+an|\s+öffnen|\s+starten)?$/i);
-    if (!openMatch) return null;
-
-    const target = openMatch[1].trim();
+    // Erfasst auch verschluckte Anfangsbuchstaben wie "ffne", "öfne", "start", "mach"
+    const hasActionVerb = /(?:öffne|oeffne|öfne|ffne|starte|start|mach|mache|zeig|zeige|geh|gehe|aufmachen|starten|öffnen|oeffen|rufen|aufrufen)/i.test(lower);
+    if (!hasActionVerb) return null;
 
     const webTargets = [
-      { keys: ['youtube', 'you tube'], url: 'https://www.youtube.com', name: 'YouTube' },
-      { keys: ['tiktok', 'tik tok'], url: 'https://www.tiktok.com', name: 'TikTok' },
+      { keys: ['youtube', 'you tube', 'youtub', 'youub', 'jutub'], url: 'https://www.youtube.com', name: 'YouTube' },
+      { keys: ['tiktok', 'tik tok', 'tiktoc'], url: 'https://www.tiktok.com', name: 'TikTok' },
       { keys: ['instagram', 'insta'], url: 'https://www.instagram.com', name: 'Instagram' },
       { keys: ['netflix'], url: 'https://www.netflix.com', name: 'Netflix' },
       { keys: ['twitch'], url: 'https://www.twitch.tv', name: 'Twitch' },
@@ -520,24 +540,24 @@
     ];
 
     for (const item of webTargets) {
-      if (item.keys.some(k => target === k || target.includes(k))) {
-        openTargetUrl(item.url, false);
+      if (item.keys.some(k => lower.includes(k))) {
+        openTargetUrl(item.url, item.name, false);
         return `Ich öffne ${item.name}, Najib.`;
       }
     }
 
     const desktopApps = [
-      { keys: ['taschenrechner', 'rechner', 'calculator'], uri: 'ms-calculator:', name: 'den Taschenrechner' },
-      { keys: ['einstellungen', 'systemsteuerung', 'settings'], uri: 'ms-settings:', name: 'die Windows-Einstellungen' },
+      { keys: ['taschenrechner', 'rechner', 'calculator'], uri: 'ms-calculator:', name: 'Taschenrechner' },
+      { keys: ['einstellungen', 'systemsteuerung', 'settings'], uri: 'ms-settings:', name: 'Windows-Einstellungen' },
       { keys: ['spotify'], uri: 'spotify:', name: 'Spotify' },
       { keys: ['whatsapp'], uri: 'whatsapp:', name: 'WhatsApp' },
       { keys: ['discord'], uri: 'discord:', name: 'Discord' },
       { keys: ['steam'], uri: 'steam://open/main', name: 'Steam' },
-      { keys: ['microsoft store', 'store', 'app store'], uri: 'ms-windows-store:', name: 'den Microsoft Store' },
-      { keys: ['kamera', 'webcam'], uri: 'microsoft.windows.camera:', name: 'die Kamera' },
-      { keys: ['wecker', 'uhr', 'timer'], uri: 'ms-clock:', name: 'die Uhr-App' },
-      { keys: ['kalender'], uri: 'outlookcal:', name: 'den Kalender' },
-      { keys: ['mail', 'outlook'], uri: 'mailto:', name: 'das Mail-Programm' },
+      { keys: ['microsoft store', 'store', 'app store'], uri: 'ms-windows-store:', name: 'Microsoft Store' },
+      { keys: ['kamera', 'webcam'], uri: 'microsoft.windows.camera:', name: 'Kamera' },
+      { keys: ['wecker', 'uhr', 'timer'], uri: 'ms-clock:', name: 'Uhr-App' },
+      { keys: ['kalender'], uri: 'outlookcal:', name: 'Kalender' },
+      { keys: ['mail', 'outlook'], uri: 'mailto:', name: 'Mail-Programm' },
       { keys: ['paint', 'zeichnen'], uri: 'ms-paint:', name: 'Paint' },
       { keys: ['word'], uri: 'ms-word:', name: 'Microsoft Word' },
       { keys: ['excel'], uri: 'ms-excel:', name: 'Microsoft Excel' },
@@ -545,15 +565,16 @@
     ];
 
     for (const app of desktopApps) {
-      if (app.keys.some(k => target === k || target.includes(k))) {
-        openTargetUrl(app.uri, true);
+      if (app.keys.some(k => lower.includes(k))) {
+        openTargetUrl(app.uri, app.name, true);
         return `Ich starte ${app.name} auf deinem PC, Najib.`;
       }
     }
 
-    if (/^[a-z0-9-]+\.[a-z]{2,}$/i.test(target)) {
-      openTargetUrl(`https://${target}`, false);
-      return `Ich öffne ${target}, Najib.`;
+    const domainMatch = lower.match(/([a-z0-9-]+\.(?:de|com|net|org|tv|io|gg))/i);
+    if (domainMatch) {
+      openTargetUrl(`https://${domainMatch[1]}`, domainMatch[1], false);
+      return `Ich öffne ${domainMatch[1]}, Najib.`;
     }
 
     return null;
@@ -581,7 +602,7 @@
     } catch (e) {}
 
     musicTitle.innerText = cleanQuery;
-    openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`, false);
+    openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`, `YouTube: ${cleanQuery}`, false);
     const msg = `Ich habe die Suche für ${cleanQuery} auf YouTube geöffnet, Najib.`;
     subtitle.innerText = msg;
     speak(msg);
@@ -634,12 +655,13 @@
         try { recognition.stop(); } catch(e) {}
         triggerQuery(finalStr.trim());
       } else {
+        // 1,15s Pause abwarten, damit der erste Buchstabe ("Öffne") vollständig erfasst wird!
         silenceTimer = setTimeout(() => {
           if (latestTranscript && !isProcessing) {
             try { recognition.stop(); } catch(e) {}
             triggerQuery(latestTranscript);
           }
-        }, 850);
+        }, 1150);
       }
     };
 
@@ -672,6 +694,7 @@
 
     const lower = userText.toLowerCase();
 
+    // 1. Adresse per Sprache kalibrieren
     const addrMatch = userText.match(/(?:ich wohne|ich bin|meine adresse ist|hausnummer|bei nummer|ich bin bei)\s+(.+)/i);
     if (addrMatch && (lower.includes("hausnummer") || lower.includes("straße") || lower.includes("strasse") || lower.includes("wohne") || /\d{1,3}[a-z]?/i.test(addrMatch[1]))) {
       let corrected = addrMatch[1].replace(/[.!?]+$/, '').trim();
@@ -690,6 +713,7 @@
       return;
     }
 
+    // 2. Musik stoppen oder starten
     if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
       closeMusic();
       isProcessing = false;
@@ -704,6 +728,7 @@
       return;
     }
 
+    // 3. PC-Apps & Webseiten öffnen
     const sysReply = handleSystemCommand(userText);
     if (sysReply) {
       isProcessing = false;
@@ -712,6 +737,7 @@
       return;
     }
 
+    // 4. KI-Anfrage (mit Steuerungs-Fähigkeit als Backup!)
     statusText.innerText = "VERARBEITE...";
     await askJarvis(userText);
   }
@@ -777,16 +803,17 @@
       weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
     });
 
-    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man.
+    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man. Du BIST direkt mit dem Browser und PC von Najib verbunden!
 EXAKTE SYSTEMDATEN DES NUTZERS (NAJIB):
 - Aktuelle deutsche Ortszeit (MEZ/MESZ, Europe/Berlin): ${nowStr}
 - Exakter Standort des Nutzers: ${exactLocationText}
 
 STRENGE REGELN:
-1. DEUTSCHE ZEITZONE (WICHTIG!): Internationale Sportdaten stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um!
-2. STANDORT: Nutze bei Fragen zum Standort, Wetter oder zur Umgebung immer den Standort: ${exactLocationText}.
-3. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Wann spielt der Verein wieder?").
-4. KURZ & DIREKT: Antworte auf Deutsch, höflich und souverän in maximal 1 bis 2 kurzen Sätzen ohne Smalltalk, ohne Spekulationen und ohne Quellenzeichen.`;
+1. DU KANNST WEBSEITEN & APPS ÖFFNEN! Selbst wenn die Spracherkennung Wörter leicht verschluckt (z. B. "ffne youub" = "öffne YouTube"), erkenne die Absicht! Schreibe dann am Anfang deiner Antwort zwingend den Befehl [OPEN:https://www.beispiel.de] (z. B. [OPEN:https://www.youtube.com] für YouTube, [OPEN:spotify:] für Spotify, [OPEN:ms-calculator:] für Rechner) und antworte kurz "Ich öffne das für dich, Najib." Sage NIEMALS "Ich bin ein Textmodell"!
+2. DEUTSCHE ZEITZONE: Internationale Sportdaten stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um!
+3. STANDORT: Nutze bei Fragen zum Standort, Wetter oder zur Umgebung immer den Standort: ${exactLocationText}.
+4. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Wann spielt der Verein wieder?").
+5. KURZ & DIREKT: Antworte auf Deutsch, höflich und souverän in maximal 1 bis 2 kurzen Sätzen ohne Smalltalk.`;
 
     chatHistory.push({ role: "user", content: prompt });
     if (chatHistory.length > 10) {
@@ -830,8 +857,15 @@ STRENGE REGELN:
         }
 
         let rawReply = data.choices[0].message.content;
-        const reply = cleanText(rawReply);
 
+        const openTag = rawReply.match(/\[OPEN:([^\]]+)\]/i);
+        if (openTag) {
+          const targetUrl = openTag[1].trim();
+          const isApp = !targetUrl.startsWith('http');
+          openTargetUrl(targetUrl, "Anwendung", isApp);
+        }
+
+        const reply = cleanText(rawReply);
         chatHistory.push({ role: "assistant", content: reply });
 
         subtitle.innerText = reply;
