@@ -41,7 +41,7 @@
   .bl { bottom: 16px; left: 16px; border-right: none; border-top: none; }
   .br { bottom: 16px; right: 16px; border-left: none; border-top: none; }
 
-  .hud-header-left { position: absolute; top: 26px; left: 32px; border-left: 3px solid var(--primary); padding-left: 12px; max-width: 45%; }
+  .hud-header-left { position: absolute; top: 26px; left: 32px; border-left: 3px solid var(--primary); padding-left: 12px; max-width: 48%; }
   .hud-header-right { position: absolute; top: 26px; right: 32px; text-align: right; border-right: 3px solid var(--primary); padding-right: 12px; max-width: 45%; }
   .clock { font-family: 'Orbitron', sans-serif; font-size: 1.7rem; font-weight: 700; text-shadow: 0 0 15px rgba(0, 243, 255, 0.6); }
   .sub-info { font-size: 0.78rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -134,7 +134,6 @@
     text-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
   }
 
-  /* Musik-Player Widget oben unter dem Header */
   #musicWidget {
     display: none;
     position: absolute;
@@ -218,11 +217,10 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK IX</div>
-    <div class="sub-info" id="net-status">NAJIB // TURBO + AUDIO + GPS</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK X</div>
+    <div class="sub-info" id="net-status">NAJIB // LERNFÄHIGES GPS</div>
   </div>
 
-  <!-- Integrierter Musik-Player -->
   <div id="musicWidget">
     <div class="music-top">
       <span>AUDIO-STREAM AKTIV</span>
@@ -266,6 +264,7 @@
     </div>
     <div style="align-self: flex-end;">
       <button onclick="testVoice()">TEST</button>
+      <button onclick="setHomeAddress()" title="Heimadresse fest speichern">ORT KALIBRIEREN</button>
       <button onclick="resetMemory()">NEUES THEMA</button>
     </div>
   </div>
@@ -312,17 +311,40 @@
     subtitle.innerText = "Gesprächsspeicher geleert. Neues Thema bereit, Najib.";
   }
 
-  // Exakten GPS-Standort (Straße, Hausnummer, Stadt) ermitteln
+  function setHomeAddress() {
+    const current = localStorage.getItem('jarvis_calibrated_addr') || exactLocationText;
+    const input = prompt("Gib deine exakte Adresse ein (z. B. Irmgard-Keun-Straße 15, Kassel) oder lass das Feld leer, um wieder automatisches GPS zu nutzen:", current);
+    if (input === null) return;
+    if (input.trim() === "") {
+      localStorage.removeItem('jarvis_calibrated_addr');
+      initLocation();
+    } else {
+      localStorage.setItem('jarvis_calibrated_addr', input.trim());
+      exactLocationText = input.trim();
+      gpsInfo.innerText = "GPS (KALIBRIERT): " + exactLocationText.toUpperCase();
+      speak("Standort auf " + exactLocationText + " kalibriert, Najib.");
+    }
+  }
+
   function initLocation() {
+    const calibrated = localStorage.getItem('jarvis_calibrated_addr');
+    if (calibrated) {
+      exactLocationText = calibrated;
+      gpsInfo.innerText = "GPS (KALIBRIERT): " + calibrated.toUpperCase();
+      return;
+    }
+
     if (!navigator.geolocation) {
       gpsInfo.innerText = "GPS: NICHT UNTERSTÜTZT";
       return;
     }
+
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy);
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=de`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=de`);
         const data = await res.json();
         const a = data.address || {};
         const road = a.road || a.pedestrian || a.suburb || "";
@@ -330,15 +352,18 @@
         const postcode = a.postcode || "";
         const city = a.city || a.town || a.village || a.municipality || "";
         const district = a.suburb || a.city_district || "";
-        exactLocationText = `${road}${house}, ${postcode} ${city} ${district ? '(' + district + ')' : ''}`.trim();
-        gpsInfo.innerText = `GPS: ${road}${house}, ${city}`.toUpperCase();
+
+        // Wenn WLAN-Ortung ungenau ist (> 40m), keine falsche Nachbar-Hausnummer raten
+        const preciseStreet = (acc <= 40 && house) ? `${road}${house}` : `${road} (Bereich${house})`;
+        exactLocationText = `${preciseStreet}, ${postcode} ${city} ${district ? '(' + district + ')' : ''}`.trim();
+        gpsInfo.innerText = `GPS: ${preciseStreet}, ${city}`.toUpperCase();
       } catch (e) {
-        exactLocationText = `Koordinaten: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        exactLocationText = `Koordinaten: ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
         gpsInfo.innerText = "GPS: AKTIV";
       }
     }, () => {
       gpsInfo.innerText = "GPS: BITTE STANDORT ERLAUBEN";
-    }, { enableHighAccuracy: true, timeout: 10000 });
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
   }
   initLocation();
 
@@ -418,7 +443,7 @@
       statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. Turbo-Mikrofon, GPS und Audio-Stream sind bereit.");
+    speak("Stimmprofil aktiv, Najib. Turbo-Mikrofon, kalibriertes GPS und Audio-Stream sind bereit.");
   }
 
   function cleanText(raw) {
@@ -431,7 +456,6 @@
       .trim();
   }
 
-  // Musik-Funktion (spielt direkt im HUD ab + YouTube-Link)
   async function playMusicQuery(query) {
     const cleanQuery = query.replace(/^(spiel|spiele|mach|mache|hör|höre|musik|lied|song|bitte|mal|mir|von|an|ab)\s+/gi, '').trim() || query;
     musicWidget.style.display = 'block';
@@ -466,7 +490,6 @@
     musicWidget.style.display = 'none';
   }
 
-  // TURBO-MIKROFON: Erkennt Sprache sofort beim Sprechen und sendet ohne Verzögerung
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let silenceTimer = null;
@@ -476,7 +499,7 @@
     recognition = new SpeechRecognition();
     recognition.lang = 'de-DE';
     recognition.continuous = false;
-    recognition.interimResults = true; // Reagiert sofort in Echtzeit!
+    recognition.interimResults = true;
 
     recognition.onstart = () => {
       latestTranscript = "";
@@ -508,7 +531,6 @@
         try { recognition.stop(); } catch(e) {}
         triggerQuery(finalStr.trim());
       } else {
-        // Nach 850ms Sprechpause sofort absenden, ohne lange zu warten!
         silenceTimer = setTimeout(() => {
           if (latestTranscript && !isProcessing) {
             try { recognition.stop(); } catch(e) {}
@@ -533,7 +555,7 @@
       if (micActive && !isSpeaking && !isProcessing) {
         setTimeout(() => {
           try { recognition.start(); } catch(e) {}
-        }, 80); // Blitzschneller Neustart in 80ms!
+        }, 80);
       }
     };
   }
@@ -545,8 +567,27 @@
     hud.classList.remove('listening');
     subtitle.innerText = `Najib: "${userText}"`;
 
-    // Prüfen auf Musik-Befehl oder Stopp-Befehl
     const lower = userText.toLowerCase();
+
+    // Wenn der Nutzer seine Hausnummer/Adresse per Sprache korrigiert
+    const addrMatch = userText.match(/(?:ich wohne|ich bin|meine adresse ist|hausnummer|bei nummer|ich bin bei)\s+(.+)/i);
+    if (addrMatch && (lower.includes("hausnummer") || lower.includes("straße") || lower.includes("strasse") || lower.includes("wohne") || /\d{1,3}[a-z]?/i.test(addrMatch[1]))) {
+      let corrected = addrMatch[1].replace(/[.!?]+$/, '').trim();
+      if (/^\d{1,3}[a-z]?$/i.test(corrected) && exactLocationText.includes(",")) {
+        const streetPart = exactLocationText.split(",")[0].replace(/\s*\(Bereich.*?\)/i, '').replace(/\s+\d+[a-z]?$/i, '').trim();
+        const restPart = exactLocationText.split(",").slice(1).join(",");
+        corrected = `${streetPart} ${corrected},${restPart}`;
+      }
+      localStorage.setItem('jarvis_calibrated_addr', corrected);
+      exactLocationText = corrected;
+      gpsInfo.innerText = "GPS (KALIBRIERT): " + corrected.toUpperCase();
+      isProcessing = false;
+      const msg = `Verstanden, Najib. Ich habe deinen genauen Standort auf ${corrected} kalibriert und gespeichert.`;
+      subtitle.innerText = msg;
+      speak(msg);
+      return;
+    }
+
     if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
       closeMusic();
       isProcessing = false;
@@ -595,7 +636,6 @@
 
   async function getBestModels() {
     if (cachedModels) return cachedModels;
-    // Schnellste Modelle zuerst für minimale Verzögerung
     const priority = [
       "groq/compound-mini",
       "groq/compound",
@@ -630,11 +670,11 @@
     const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man.
 EXAKTE SYSTEMDATEN DES NUTZERS (NAJIB):
 - Aktuelle deutsche Ortszeit (MEZ/MESZ, Europe/Berlin): ${nowStr}
-- Exakter GPS-Standort des Nutzers: ${exactLocationText}
+- Exakter Standort des Nutzers: ${exactLocationText}
 
 STRENGE REGELN:
-1. DEUTSCHE ZEITZONE (WICHTIG!): Internationale Sportdaten (z. B. Bundesliga, Premier League, Champions League) stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um! (Beispiel: Samstag Nachmittag Bundesliga ist immer 15:30 Uhr deutsche Zeit, Abendspiel 18:30 Uhr, Champions League 21:00 Uhr!).
-2. STANDORT: Wenn der Nutzer fragt, wo er wohnt, in welcher Straße er ist oder wie das Wetter hier ist, nutze seinen exakten GPS-Standort: ${exactLocationText}.
+1. DEUTSCHE ZEITZONE (WICHTIG!): Internationale Sportdaten stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um!
+2. STANDORT: Nutze bei Fragen zum Standort, Wetter oder zur Umgebung immer den Standort: ${exactLocationText}.
 3. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Wann spielt der Verein wieder?").
 4. KURZ & DIREKT: Antworte auf Deutsch, höflich und souverän in maximal 1 bis 2 kurzen Sätzen ohne Smalltalk, ohne Spekulationen und ohne Quellenzeichen.`;
 
@@ -709,7 +749,7 @@ STRENGE REGELN:
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'de-DE';
     utterance.pitch = parseFloat(pitchSelect.value) || 0.82;
-    utterance.rate = 1.02; // Etwas flüssigeres, schnelleres Sprechtempo
+    utterance.rate = 1.02;
 
     const all = window.speechSynthesis.getVoices();
     const chosen = all.find(v => v.name === voiceSelect.value) || availableVoices[0];
