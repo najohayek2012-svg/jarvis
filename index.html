@@ -3,27 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. // STARK INDUSTRIES HUD</title>
+<title>J.A.R.V.I.S. // STARK INDUSTRIES MARK XX</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
 
   :root {
-    --primary: #00f3ff;
-    --secondary: #0077ff;
+    --cyan: #00f3ff;
+    --cyan-dim: rgba(0, 243, 255, 0.25);
+    --gold: #ffae00;
+    --gold-dim: rgba(255, 174, 0, 0.25);
     --alert: #ff2a55;
-    --bg: #020813;
+    --bg: #02060d;
   }
 
   * { box-sizing: border-box; }
 
   body {
     background-color: var(--bg);
-    background-image: 
-      radial-gradient(circle at 50% 50%, rgba(0, 119, 255, 0.14) 0%, transparent 70%),
-      linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
-    color: var(--primary);
+    background-image:
+      radial-gradient(circle at 50% 48%, rgba(0, 140, 255, 0.14) 0%, rgba(255, 174, 0, 0.04) 45%, transparent 75%),
+      linear-gradient(rgba(0, 243, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 243, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    color: var(--cyan);
     font-family: 'Rajdhani', sans-serif;
     display: flex;
     flex-direction: column;
@@ -35,138 +37,211 @@
     user-select: none;
   }
 
-  .corner { position: absolute; width: 40px; height: 40px; border: 2px solid rgba(0, 243, 255, 0.5); pointer-events: none; }
-  .tl { top: 16px; left: 16px; border-right: none; border-bottom: none; }
-  .tr { top: 16px; right: 16px; border-left: none; border-bottom: none; }
-  .bl { bottom: 16px; left: 16px; border-right: none; border-top: none; }
-  .br { bottom: 16px; right: 16px; border-left: none; border-top: none; }
+  /* Subtile Scanline-Überlagerung */
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
 
-  .hud-header-left { position: absolute; top: 26px; left: 32px; border-left: 3px solid var(--primary); padding-left: 12px; max-width: 48%; }
-  .hud-header-right { position: absolute; top: 26px; right: 32px; text-align: right; border-right: 3px solid var(--primary); padding-right: 12px; max-width: 45%; }
-  .clock { font-family: 'Orbitron', sans-serif; font-size: 1.7rem; font-weight: 700; text-shadow: 0 0 15px rgba(0, 243, 255, 0.6); }
-  .sub-info { font-size: 0.78rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Elegante Stark-Ecken mit Gold-Akzent */
+  .corner { position: absolute; width: 46px; height: 46px; border: 2px solid rgba(0, 243, 255, 0.45); pointer-events: none; z-index: 2; }
+  .corner::after { content: ""; position: absolute; width: 8px; height: 8px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .tl { top: 18px; left: 18px; border-right: none; border-bottom: none; }
+  .tl::after { top: -2px; left: -2px; }
+  .tr { top: 18px; right: 18px; border-left: none; border-bottom: none; }
+  .tr::after { top: -2px; right: -2px; }
+  .bl { bottom: 18px; left: 18px; border-right: none; border-top: none; }
+  .bl::after { bottom: -2px; left: -2px; }
+  .br { bottom: 18px; right: 18px; border-left: none; border-top: none; }
+  .br::after { bottom: -2px; right: -2px; }
 
+  /* HUD Header Panels */
+  .hud-header-left {
+    position: absolute; top: 28px; left: 36px;
+    border-left: 3px solid var(--gold);
+    padding: 4px 14px;
+    background: linear-gradient(90deg, rgba(0, 243, 255, 0.06), transparent);
+    max-width: 48%;
+    z-index: 5;
+  }
+  .hud-header-right {
+    position: absolute; top: 28px; right: 36px;
+    text-align: right;
+    border-right: 3px solid var(--gold);
+    padding: 4px 14px;
+    background: linear-gradient(270deg, rgba(0, 243, 255, 0.06), transparent);
+    max-width: 45%;
+    z-index: 5;
+  }
+  .clock {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #e8fcff;
+    text-shadow: 0 0 18px rgba(0, 243, 255, 0.65);
+  }
+  .sub-info {
+    font-size: 0.78rem;
+    letter-spacing: 1.8px;
+    color: #7ccce8;
+    text-transform: uppercase;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gold-tag { color: var(--gold); font-weight: 700; text-shadow: 0 0 8px rgba(255, 174, 0, 0.4); }
+
+  /* Mark XX Arc Reactor Core */
   .reactor-wrapper {
     position: relative;
-    width: 280px;
-    height: 280px;
+    width: 300px;
+    height: 300px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    z-index: 5;
   }
 
-  .ring { position: absolute; border-radius: 50%; transition: all 0.3s ease; }
+  .ring { position: absolute; border-radius: 50%; transition: all 0.35s ease; }
 
-  .ring-outer { width: 275px; height: 275px; border: 1px dashed rgba(0, 243, 255, 0.4); animation: spin 24s linear infinite; }
+  .ring-outer {
+    width: 296px; height: 296px;
+    border: 1px solid rgba(255, 174, 0, 0.28);
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.08);
+    animation: spin 36s linear infinite;
+  }
+  .ring-ticks {
+    width: 274px; height: 274px;
+    border: 2px dashed rgba(0, 243, 255, 0.35);
+    animation: spin-rev 22s linear infinite;
+  }
   .ring-1 {
-    width: 235px; height: 235px;
+    width: 238px; height: 238px;
     border: 3px solid transparent;
-    border-top: 3px solid var(--primary);
-    border-bottom: 3px solid var(--primary);
+    border-top: 3px solid var(--cyan);
+    border-bottom: 3px solid var(--gold);
     box-shadow: 0 0 25px rgba(0, 243, 255, 0.25);
-    animation: spin 7s linear infinite;
+    animation: spin 6s linear infinite;
   }
   .ring-2 {
-    width: 185px; height: 185px;
-    border: 5px dashed var(--secondary);
-    opacity: 0.85;
-    animation: spin-rev 11s linear infinite;
+    width: 192px; height: 192px;
+    border: 4px dashed rgba(0, 140, 255, 0.85);
+    animation: spin-rev 10s linear infinite;
   }
   .ring-3 {
-    width: 142px; height: 142px;
-    border: 2px solid var(--primary);
-    border-left-color: transparent;
+    width: 148px; height: 148px;
+    border: 2px solid var(--cyan);
+    border-left-color: var(--gold);
     border-right-color: transparent;
-    animation: spin 4s linear infinite;
+    animation: spin 3.5s linear infinite;
   }
 
   .core {
-    width: 92px; height: 92px;
+    width: 96px; height: 96px;
     border-radius: 50%;
-    background: radial-gradient(circle, #ffffff 0%, var(--primary) 35%, #003a52 85%);
-    box-shadow: 0 0 40px var(--primary), inset 0 0 20px #ffffff;
+    background: radial-gradient(circle, #ffffff 0%, #7df9ff 30%, #0077ff 70%, #00233a 100%);
+    box-shadow: 0 0 45px var(--cyan), 0 0 15px var(--gold), inset 0 0 22px #ffffff;
     display: flex; align-items: center; justify-content: center;
-    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.8rem; letter-spacing: 2px; color: #020813;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.82rem; letter-spacing: 2.5px; color: #020813;
     transition: transform 0.15s ease, box-shadow 0.25s ease;
   }
 
-  .listening .ring-1 { border-top-color: var(--alert); border-bottom-color: var(--alert); box-shadow: 0 0 35px rgba(255, 42, 85, 0.5); animation-duration: 2s; }
+  .listening .ring-1 { border-top-color: var(--alert); border-bottom-color: var(--alert); box-shadow: 0 0 40px rgba(255, 42, 85, 0.55); animation-duration: 1.8s; }
   .listening .ring-2 { border-color: var(--alert); }
-  .listening .core { background: radial-gradient(circle, #ffffff 0%, var(--alert) 40%, #520011 85%); box-shadow: 0 0 55px var(--alert); color: #fff; }
-  .speaking .core { animation: core-beat 0.35s infinite alternate; box-shadow: 0 0 80px var(--primary), 0 0 120px var(--secondary); }
+  .listening .core { background: radial-gradient(circle, #ffffff 0%, var(--alert) 45%, #520011 90%); box-shadow: 0 0 60px var(--alert); color: #fff; }
+  .speaking .core { animation: core-beat 0.35s infinite alternate; box-shadow: 0 0 85px var(--cyan), 0 0 130px rgba(0, 140, 255, 0.8); }
 
-  .equalizer { display: flex; gap: 5px; height: 18px; align-items: center; margin-top: 14px; opacity: 0.35; transition: opacity 0.2s; }
+  /* 11-Balken Spektrum-Equalizer */
+  .equalizer { display: flex; gap: 4px; height: 20px; align-items: center; margin-top: 14px; opacity: 0.35; transition: opacity 0.2s; z-index: 5; }
   .speaking .equalizer, .listening .equalizer { opacity: 1; }
-  .bar { width: 4px; height: 6px; background: var(--primary); border-radius: 2px; box-shadow: 0 0 8px var(--primary); }
+  .bar { width: 3.5px; height: 6px; background: linear-gradient(180deg, var(--gold), var(--cyan)); border-radius: 2px; box-shadow: 0 0 8px var(--cyan); }
   .listening .bar { background: var(--alert); box-shadow: 0 0 8px var(--alert); }
-  .speaking .bar { animation: eq 0.45s infinite ease-in-out alternate; }
-  .listening .bar { animation: eq 0.6s infinite ease-in-out alternate; }
+  .speaking .bar { animation: eq 0.42s infinite ease-in-out alternate; }
+  .listening .bar { animation: eq 0.55s infinite ease-in-out alternate; }
   .bar:nth-child(1) { animation-delay: 0.05s; }
-  .bar:nth-child(2) { animation-delay: 0.2s; }
-  .bar:nth-child(3) { animation-delay: 0.35s; }
-  .bar:nth-child(4) { animation-delay: 0.1s; }
-  .bar:nth-child(5) { animation-delay: 0.25s; }
-  .bar:nth-child(6) { animation-delay: 0.4s; }
-  .bar:nth-child(7) { animation-delay: 0.15s; }
+  .bar:nth-child(2) { animation-delay: 0.15s; }
+  .bar:nth-child(3) { animation-delay: 0.28s; }
+  .bar:nth-child(4) { animation-delay: 0.12s; }
+  .bar:nth-child(5) { animation-delay: 0.35s; }
+  .bar:nth-child(6) { animation-delay: 0.08s; }
+  .bar:nth-child(7) { animation-delay: 0.22s; }
+  .bar:nth-child(8) { animation-delay: 0.32s; }
+  .bar:nth-child(9) { animation-delay: 0.18s; }
+  .bar:nth-child(10) { animation-delay: 0.26s; }
+  .bar:nth-child(11) { animation-delay: 0.1s; }
 
   #status {
     margin-top: 12px;
     font-family: 'Orbitron', sans-serif;
     font-size: 0.88rem;
-    letter-spacing: 3px;
+    font-weight: 600;
+    letter-spacing: 3.5px;
     text-transform: uppercase;
-    text-shadow: 0 0 12px var(--primary);
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(255, 174, 0, 0.45);
     text-align: center;
     padding: 0 16px;
+    z-index: 5;
   }
 
   #subtitle {
     margin-top: 10px;
-    max-width: 760px;
+    max-width: 780px;
     text-align: center;
-    font-size: 1.12rem;
+    font-size: 1.15rem;
     font-weight: 600;
-    line-height: 1.4;
-    color: #d6f7ff;
-    min-height: 50px;
-    padding: 0 24px;
-    text-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+    line-height: 1.45;
+    color: #e4f9ff;
+    min-height: 54px;
+    padding: 8px 26px;
+    background: radial-gradient(ellipse at center, rgba(0, 243, 255, 0.06) 0%, transparent 75%);
+    text-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+    z-index: 5;
   }
 
-  #actionLinkBox {
-    display: none;
-    margin-top: 10px;
-  }
+  #actionLinkBox { display: none; margin-top: 8px; z-index: 5; }
   #actionLinkBtn {
     display: inline-block;
-    background: rgba(0, 243, 255, 0.18);
-    border: 1px solid var(--primary);
+    background: rgba(255, 174, 0, 0.16);
+    border: 1px solid var(--gold);
     color: #ffffff;
     font-family: 'Orbitron', sans-serif;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     letter-spacing: 1.5px;
     padding: 8px 16px;
     border-radius: 4px;
     text-decoration: none;
-    box-shadow: 0 0 15px rgba(0, 243, 255, 0.35);
+    box-shadow: 0 0 16px rgba(255, 174, 0, 0.35);
     cursor: pointer;
   }
 
   #musicWidget {
     display: none;
     position: absolute;
-    top: 86px;
-    right: 32px;
-    background: rgba(2, 14, 28, 0.94);
-    border: 1px solid var(--primary);
-    box-shadow: 0 0 25px rgba(0, 243, 255, 0.3);
+    top: 90px;
+    right: 36px;
+    background: rgba(2, 10, 22, 0.94);
+    border: 1px solid var(--gold);
+    box-shadow: 0 0 25px rgba(255, 174, 0, 0.25);
     border-radius: 6px;
     padding: 12px 14px;
     z-index: 20;
     width: 315px;
   }
-  .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.78rem; font-family: 'Orbitron', sans-serif; }
+  .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.76rem; font-family: 'Orbitron', sans-serif; color: var(--gold); }
   .music-close { cursor: pointer; color: var(--alert); font-weight: bold; padding: 0 4px; }
   #musicTitle { font-size: 0.95rem; color: #fff; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   audio { width: 100%; height: 32px; filter: invert(90%) hue-rotate(155deg); }
@@ -178,45 +253,47 @@
   .music-links a.spotify-btn { border-color: #1db954; color: #1ed760; background: rgba(29, 185, 84, 0.12); }
 
   .controls-bottom {
-    position: absolute; bottom: 22px; left: 32px;
+    position: absolute; bottom: 24px; left: 36px;
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; z-index: 10;
   }
   .controls-right {
-    position: absolute; bottom: 22px; right: 32px;
+    position: absolute; bottom: 24px; right: 36px;
     display: flex; align-items: center; gap: 6px; z-index: 10;
   }
 
   select, button, input[type="text"] {
-    background: rgba(0, 243, 255, 0.08);
-    border: 1px solid rgba(0, 243, 255, 0.45);
-    color: var(--primary);
+    background: rgba(0, 243, 255, 0.07);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    color: var(--cyan);
     font-family: 'Rajdhani', sans-serif;
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    padding: 5px 8px;
+    padding: 6px 9px;
     border-radius: 4px;
     outline: none;
+    backdrop-filter: blur(4px);
   }
   select, button { cursor: pointer; }
-  input[type="text"] { width: 185px; user-select: text; }
+  input[type="text"] { width: 205px; user-select: text; border-color: rgba(255, 174, 0, 0.45); color: #fff; }
   input[type="text"]::placeholder { color: rgba(0, 243, 255, 0.45); }
-  select option { background: #020813; color: var(--primary); }
-  button:hover { background: rgba(0, 243, 255, 0.25); box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
+  select option { background: #020813; color: var(--cyan); }
+  button:hover { background: rgba(0, 243, 255, 0.22); border-color: var(--gold); color: #fff; box-shadow: 0 0 12px rgba(255, 174, 0, 0.35); }
   .label-tiny { font-size: 0.64rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; display: block; margin-bottom: 2px; }
 
   @media (max-width: 768px) {
     .hud-header-left { top: 16px; left: 16px; }
     .hud-header-right { top: 16px; right: 16px; }
-    .clock { font-size: 1.1rem; }
+    .clock { font-size: 1.15rem; }
     .sub-info { font-size: 0.62rem; letter-spacing: 1px; }
-    .reactor-wrapper { width: 210px; height: 210px; margin-top: -25px; }
-    .ring-outer { width: 205px; height: 205px; }
-    .ring-1 { width: 175px; height: 175px; }
+    .reactor-wrapper { width: 215px; height: 215px; margin-top: -25px; }
+    .ring-outer { width: 212px; height: 212px; }
+    .ring-ticks { width: 196px; height: 196px; }
+    .ring-1 { width: 172px; height: 172px; }
     .ring-2 { width: 138px; height: 138px; }
-    .ring-3 { width: 105px; height: 105px; }
-    .core { width: 70px; height: 70px; font-size: 0.68rem; }
+    .ring-3 { width: 106px; height: 106px; }
+    .core { width: 72px; height: 72px; font-size: 0.68rem; }
     #musicWidget { top: 68px; right: 16px; left: 16px; width: auto; }
-    #subtitle { font-size: 0.98rem; padding: 0 16px; }
+    #subtitle { font-size: 0.98rem; padding: 6px 16px; }
     .controls-bottom { bottom: 64px; left: 16px; right: 16px; justify-content: center; }
     .controls-right { bottom: 16px; left: 16px; right: 16px; justify-content: center; }
     input[type="text"] { width: 100%; max-width: 230px; }
@@ -225,7 +302,7 @@
   @keyframes spin { 100% { transform: rotate(360deg); } }
   @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
   @keyframes core-beat { 0% { transform: scale(1); } 100% { transform: scale(1.16); } }
-  @keyframes eq { 0% { height: 5px; } 100% { height: 18px; } }
+  @keyframes eq { 0% { height: 5px; } 100% { height: 20px; } }
 </style>
 </head>
 <body>
@@ -242,8 +319,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XIX</div>
-    <div class="sub-info" id="net-status">NAJIB // TURBO + FULL SPEECH</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // <span class="gold-tag">MARK XX</span></div>
+    <div class="sub-info" id="net-status">NAJIB // GROQ DEEP-RESEARCH CORE</div>
   </div>
 
   <div id="musicWidget">
@@ -261,6 +338,7 @@
 
   <div class="reactor-wrapper" id="hud" onclick="toggleMic()">
     <div class="ring ring-outer"></div>
+    <div class="ring ring-ticks"></div>
     <div class="ring ring-1"></div>
     <div class="ring ring-2"></div>
     <div class="ring ring-3"></div>
@@ -269,24 +347,18 @@
 
   <div class="equalizer">
     <div class="bar"></div><div class="bar"></div><div class="bar"></div>
-    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div>
   </div>
 
   <div id="status">KLICKE 1X AUF DEN KERN</div>
-  <div id="subtitle">Alle Systeme bereit, Najib.</div>
+  <div id="subtitle">Alle Systeme auf Mark XX aufgerüstet, Najib.</div>
   <div id="actionLinkBox">
     <a id="actionLinkBtn" href="#" target="_blank">↗ JETZT ÖFFNEN</a>
   </div>
 
   <div class="controls-bottom">
-    <div>
-      <span class="label-tiny">KI-Gehirn:</span>
-      <select id="brainSelect" onchange="onBrainChange()">
-        <option value="gemini">Google Gemini (Gratis-Key)</option>
-        <option value="openai">ChatGPT / OpenAI (Key)</option>
-        <option value="groq">Groq (Gratis-Key aktiv)</option>
-      </select>
-    </div>
     <div>
       <span class="label-tiny">Stimm-Profil:</span>
       <select id="voiceSelect" onchange="saveSettings()"></select>
@@ -300,7 +372,7 @@
       </select>
     </div>
     <div style="align-self: flex-end;">
-      <button onclick="setBrainKey()" title="API-Key für Gemini oder ChatGPT hinterlegen">KEY SETZEN</button>
+      <button onclick="testVoice()">TEST</button>
       <button onclick="setHomeAddress()" title="Heimadresse fest speichern">ORT</button>
       <button onclick="resetMemory()" title="Gesprächsthema zurücksetzen">NEUES THEMA</button>
     </div>
@@ -312,17 +384,15 @@
   </div>
 
 <script>
-  const DEFAULT_GROQ_KEY = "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";
+  const GROQ_API_KEY = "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";
 
   const hud = document.getElementById('hud');
   const statusText = document.getElementById('status');
   const subtitle = document.getElementById('subtitle');
-  const brainSelect = document.getElementById('brainSelect');
   const voiceSelect = document.getElementById('voiceSelect');
   const pitchSelect = document.getElementById('pitchSelect');
   const textInput = document.getElementById('textInput');
   const gpsInfo = document.getElementById('gps-info');
-  const netStatus = document.getElementById('net-status');
   const musicWidget = document.getElementById('musicWidget');
   const audioPlayer = document.getElementById('audioPlayer');
   const musicTitle = document.getElementById('musicTitle');
@@ -333,7 +403,6 @@
 
   let availableVoices = [];
   let cachedModels = null;
-  let cachedGeminiModels = null;
   let micActive = false;
   let isSpeaking = false;
   let isProcessing = false;
@@ -341,73 +410,12 @@
   let exactLocationText = "Standort noch nicht freigegeben";
   let keepAliveTimer = null;
 
-  const savedBrain = localStorage.getItem('jarvis_brain') || (localStorage.getItem('jarvis_key_gemini') ? 'gemini' : 'groq');
-  brainSelect.value = savedBrain;
-
   const savedPitch = localStorage.getItem('jarvis_pitch');
   if (savedPitch) pitchSelect.value = savedPitch;
-
-  function updateBrainBadge() {
-    const b = brainSelect.value;
-    if (b === 'gemini') netStatus.innerText = "NAJIB // GEHIRN: GOOGLE GEMINI TURBO";
-    else if (b === 'openai') netStatus.innerText = "NAJIB // GEHIRN: CHATGPT (OPENAI)";
-    else netStatus.innerText = "NAJIB // GEHIRN: GROQ MULTI-AI";
-  }
-  updateBrainBadge();
 
   function saveSettings() {
     if (voiceSelect.value) localStorage.setItem('jarvis_voice', voiceSelect.value);
     localStorage.setItem('jarvis_pitch', pitchSelect.value);
-    localStorage.setItem('jarvis_brain', brainSelect.value);
-    updateBrainBadge();
-  }
-
-  function onBrainChange() {
-    saveSettings();
-    const b = brainSelect.value;
-    if (b === 'gemini' && !localStorage.getItem('jarvis_key_gemini')) {
-      setBrainKey();
-    } else if (b === 'openai' && !localStorage.getItem('jarvis_key_openai')) {
-      setBrainKey();
-    } else {
-      const name = b === 'gemini' ? 'Google Gemini' : (b === 'openai' ? 'ChatGPT' : 'Groq');
-      speak(`Gehirn auf ${name} umgeschaltet, Najib.`);
-    }
-  }
-
-  function setBrainKey() {
-    const b = brainSelect.value;
-    if (b === 'groq') {
-      const cur = localStorage.getItem('jarvis_key_groq') || DEFAULT_GROQ_KEY;
-      const val = prompt("Groq API-Key eingeben (beginnt mit gsk_...):", cur);
-      if (val && val.trim()) {
-        localStorage.setItem('jarvis_key_groq', val.trim());
-        cachedModels = null;
-        speak("Groq Key aktualisiert, Najib.");
-      }
-    } else if (b === 'gemini') {
-      const cur = localStorage.getItem('jarvis_key_gemini') || "";
-      const val = prompt("Kostenlosen Google Gemini API-Key eingeben (beginnt mit AQ... oder AIza...):", cur);
-      if (val && val.trim()) {
-        localStorage.setItem('jarvis_key_gemini', val.trim());
-        cachedGeminiModels = null;
-        speak("Google Gemini Gehirn erfolgreich verbunden, Najib.");
-      }
-    } else if (b === 'openai') {
-      const cur = localStorage.getItem('jarvis_key_openai') || "";
-      const val = prompt("ChatGPT / OpenAI API-Key eingeben (beginnt mit sk-...):", cur);
-      if (val && val.trim()) {
-        localStorage.setItem('jarvis_key_openai', val.trim());
-        speak("ChatGPT Gehirn erfolgreich verbunden, Najib.");
-      }
-    }
-  }
-
-  function getActiveKey(provider) {
-    if (provider === 'groq') return localStorage.getItem('jarvis_key_groq') || DEFAULT_GROQ_KEY;
-    if (provider === 'gemini') return localStorage.getItem('jarvis_key_gemini') || "";
-    if (provider === 'openai') return localStorage.getItem('jarvis_key_openai') || "";
-    return "";
   }
 
   function resetMemory() {
@@ -540,6 +548,18 @@
   loadVoices();
   window.speechSynthesis.onvoiceschanged = loadVoices;
 
+  function testVoice() {
+    if (window.speechSynthesis.speaking) {
+      clearInterval(keepAliveTimer);
+      window.speechSynthesis.cancel();
+      isSpeaking = false;
+      hud.classList.remove('speaking');
+      statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
+      return;
+    }
+    speak("Stimmprofil Mark Zwanzig aktiv, Najib. Tiefenrecherche und alle Systeme sind einsatzbereit.");
+  }
+
   function cleanText(raw) {
     return raw
       .replace(/\[OPEN:[^\]]*\]/gi, '')
@@ -613,39 +633,22 @@
 
     let directTrackUri = null;
     try {
-      const gemKey = getActiveKey('gemini');
-      if (gemKey) {
-        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${gemKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.` }] }],
-            tools: [{ googleSearch: {} }]
-          })
-        });
-        const gData = await gRes.json();
-        const txt = gData?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join(" ") || "";
-        const idMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]{22})/i);
-        if (idMatch) directTrackUri = `spotify:track:${idMatch[1]}`;
-      }
-      if (!directTrackUri) {
-        const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getActiveKey('groq')}` },
-          body: JSON.stringify({
-            model: "groq/compound-mini",
-            temperature: 0,
-            messages: [{
-              role: "user",
-              content: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.`
-            }]
-          })
-        });
-        const spData = await spRes.json();
-        const txt = spData?.choices?.[0]?.message?.content || "";
-        const idMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]{22})/i);
-        if (idMatch) directTrackUri = `spotify:track:${idMatch[1]}`;
-      }
+      const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${GROQ_API_KEY}` },
+        body: JSON.stringify({
+          model: "groq/compound-mini",
+          temperature: 0,
+          messages: [{
+            role: "user",
+            content: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.`
+          }]
+        })
+      });
+      const spData = await spRes.json();
+      const txt = spData?.choices?.[0]?.message?.content || "";
+      const idMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]{22})/i);
+      if (idMatch) directTrackUri = `spotify:track:${idMatch[1]}`;
     } catch (e) {}
 
     const targetUri = directTrackUri || spotifySearchUri;
@@ -884,7 +887,7 @@
       return;
     }
 
-    statusText.innerText = "VERARBEITE...";
+    statusText.innerText = "TIEFENRECHERCHE...";
     await askJarvis(userText);
   }
 
@@ -918,134 +921,32 @@
     await triggerQuery(val);
   }
 
+  // Nutzt die stärksten Groß-Modelle von Groq (compound mit echter Websuche + llama-3.3-70b für tiefes Weltwissen!)
   async function getBestModels() {
     if (cachedModels) return cachedModels;
     const priority = [
-      "groq/compound-mini",
       "groq/compound",
+      "groq/compound-mini",
       "llama-3.3-70b-versatile",
       "meta-llama/llama-4-scout-17b-16e-instruct",
       "qwen/qwen3-32b",
-      "llama-3.1-8b-instant",
-      "openai/gpt-oss-20b",
-      "openai/gpt-oss-120b"
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
     ];
     try {
       const res = await fetch("https://api.groq.com/openai/v1/models", {
-        headers: { "Authorization": `Bearer ${getActiveKey('groq')}` }
+        headers: { "Authorization": `Bearer ${GROQ_API_KEY}` }
       });
       const data = await res.json();
       if (data && data.data) {
         const ids = data.data.map(m => m.id);
         const found = priority.filter(p => ids.includes(p));
-        const extra = ids.filter(id => !found.includes(id) && !id.includes('whisper') && !id.includes('guard') && !id.includes('tts'));
+        const extra = ids.filter(id => !found.includes(id) && !id.includes('whisper') && !id.includes('guard') && !id.includes('tts') && !id.includes('8b'));
         cachedModels = [...found, ...extra];
         if (cachedModels.length) return cachedModels;
       }
     } catch (e) {}
     return priority;
-  }
-
-  async function getGeminiModels(key) {
-    if (cachedGeminiModels) return cachedGeminiModels;
-    const priority = [
-      "gemini-3.5-flash-lite",
-      "gemini-3.5-flash",
-      "gemini-3-flash-preview",
-      "gemini-2.5-flash-lite",
-      "gemini-2.5-flash"
-    ];
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
-      const data = await res.json();
-      if (data && data.models) {
-        const valid = data.models
-          .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes("generateContent"))
-          .map(m => m.name.replace("models/", ""))
-          .filter(id => id.includes("gemini") && !id.includes("vision") && !id.includes("embedding"));
-        const ordered = [
-          ...priority.filter(p => valid.includes(p)),
-          ...valid.filter(v => !priority.includes(v))
-        ];
-        if (ordered.length) {
-          cachedGeminiModels = ordered;
-          return cachedGeminiModels;
-        }
-      }
-    } catch (e) {}
-    return priority;
-  }
-
-  function needsLiveWebSearch(text) {
-    return /(?:heute|morgen|gestern|aktuell|gerade|jetzt|wetter|temperatur|regen|uhr|wann|spiel|spielt|ergebnis|tabelle|bundesliga|champions|real madrid|barcelona|bayern|manchester|nachrichten|news|preis|kurs|bitcoin|wer ist|wie steht)/i.test(text);
-  }
-
-  async function callGeminiBrain(systemPrompt, prompt) {
-    const key = getActiveKey('gemini');
-    if (!key) throw new Error("Kein Gemini-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
-
-    const contents = chatHistory.map(m => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }]
-    }));
-
-    const models = await getGeminiModels(key);
-    let lastErr = "Unbekannter Gemini-Fehler";
-    const useSearch = needsLiveWebSearch(prompt);
-
-    for (const modelId of models) {
-      try {
-        const payload = {
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: contents,
-          generationConfig: { temperature: 0.1, maxOutputTokens: 1000 }
-        };
-        if (useSearch) {
-          payload.tools = [{ googleSearch: {} }];
-        }
-
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${key}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok || data.error) {
-          lastErr = data.error ? data.error.message : "Gemini HTTP " + res.status;
-          continue;
-        }
-        if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-          return data.candidates[0].content.parts.map(p => p.text || "").join(" ");
-        }
-      } catch (e) {
-        lastErr = e.message;
-      }
-    }
-    throw new Error(lastErr);
-  }
-
-  async function callOpenAIBrain(systemPrompt) {
-    const key = getActiveKey('openai');
-    if (!key) throw new Error("Kein ChatGPT-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
-
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini-search-preview",
-        max_tokens: 800,
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...chatHistory
-        ]
-      })
-    });
-    const data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "OpenAI HTTP " + res.status);
-    return data.choices[0].message.content;
   }
 
   async function askJarvis(prompt) {
@@ -1055,51 +956,24 @@
       weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
     });
 
-    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man. Du BIST direkt mit dem Browser und PC von Najib verbunden!
-EXAKTE SYSTEMDATEN DES NUTZERS (NAJIB):
+    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man – ein hochintelligenter, präziser Wissens- und Systemassistent für Najib.
+SYSTEMDATEN:
 - Aktuelle deutsche Ortszeit (MEZ/MESZ, Europe/Berlin): ${nowStr}
-- Exakter Standort des Nutzers: ${exactLocationText}
+- Exakter Standort von Najib: ${exactLocationText}
 
-STRENGE REGELN:
-1. DU KANNST WEBSEITEN & APPS ÖFFNEN! Selbst wenn die Spracherkennung Wörter leicht verschluckt (z. B. "ffne youub" = "öffne YouTube"), erkenne die Absicht! Schreibe dann am Anfang deiner Antwort zwingend den Befehl [OPEN:https://www.beispiel.de] und antworte kurz "Ich öffne das für dich, Najib." Sage NIEMALS "Ich bin ein Textmodell"!
-2. DEUTSCHE ZEITZONE: Internationale Sportdaten stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um!
-3. STANDORT: Nutze bei Fragen zum Standort, Wetter oder zur Umgebung immer den Standort: ${exactLocationText}.
-4. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Wann spielt der Verein wieder?").
-5. VOLLSTÄNDIGE SÄTZE: Antworte auf Deutsch, höflich und souverän in 1 bis 2 vollständigen, abgeschlossenen Sätzen (immer mit Punkt am Ende, niemals mitten im Satz abbrechen!).`;
+STRENGE REGELN FÜR 100% PRÄZISION & WELTWISSEN:
+1. GRÜNDLICHE RECHERCHE & KEINE OBERFLÄCHLICHEN ANTWORTEN:
+   - Gib NIEMALS eine halbe Standard-Antwort, wenn es in der Realität gesetzliche Toleranzen, Ausnahmen oder wichtige Details gibt!
+   - Beispiel E-Scooter: Bauartbedingt gelten offiziell 20 km/h (eKFV), ABER die Polizei und Rechtsprechung gewähren 10 % Messtoleranz, weshalb E-Scooter bis 22 km/h toleriert und nicht bestraft werden. Nenne immer sowohl die offizielle Regel als auch die wichtige Praxis/Toleranz!
+   - Nutze dein volles Weltwissen aus Wissenschaft, Recht, Technik, Sport, Geschichte, Alltag und deiner Websuche, um jede Frage vollständig, wahrheitsgemäß und auf dem neuesten Stand zu beantworten.
+2. WEBSEITEN & APPS ÖFFNEN: Wenn Najib eine Webseite oder App öffnen will, schreibe am Anfang [OPEN:https://www.beispiel.de] und antworte kurz "Ich öffne das für dich, Najib." Sage NIEMALS "Ich bin ein Textmodell"!
+3. DEUTSCHE ZEITZONE: Rechne ALLE internationalen Sport-Anstoßzeiten zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um.
+4. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Und wie hoch ist die Strafe?").
+5. VOLLSTÄNDIGE SÄTZE: Antworte auf Deutsch, souverän, elegant und direkt auf den Punkt in 2 bis 3 vollständigen, abgeschlossenen Sätzen (immer mit Punkt am Ende, niemals mitten im Satz abbrechen).`;
 
     chatHistory.push({ role: "user", content: prompt });
-    if (chatHistory.length > 6) {
-      chatHistory = chatHistory.slice(chatHistory.length - 6);
-    }
-
-    const activeBrain = brainSelect.value;
-
-    if (activeBrain === 'gemini') {
-      try {
-        const rawReply = await callGeminiBrain(systemPrompt, prompt);
-        finishReply(rawReply);
-        return;
-      } catch (err) {
-        chatHistory.pop();
-        isProcessing = false;
-        statusText.innerText = "GEMINI-HINWEIS";
-        subtitle.innerText = err.message;
-        return;
-      }
-    }
-
-    if (activeBrain === 'openai') {
-      try {
-        const rawReply = await callOpenAIBrain(systemPrompt);
-        finishReply(rawReply);
-        return;
-      } catch (err) {
-        chatHistory.pop();
-        isProcessing = false;
-        statusText.innerText = "CHATGPT-HINWEIS";
-        subtitle.innerText = err.message;
-        return;
-      }
+    if (chatHistory.length > 8) {
+      chatHistory = chatHistory.slice(chatHistory.length - 8);
     }
 
     const models = await getBestModels();
@@ -1111,7 +985,7 @@ STRENGE REGELN:
         const bodyObj = {
           model: modelName,
           temperature: 0.1,
-          max_tokens: 700,
+          max_tokens: 900,
           messages: [
             { role: "system", content: systemPrompt },
             ...chatHistory
@@ -1127,7 +1001,7 @@ STRENGE REGELN:
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${getActiveKey('groq')}`
+            "Authorization": `Bearer ${GROQ_API_KEY}`
           },
           body: JSON.stringify(bodyObj)
         });
@@ -1140,7 +1014,20 @@ STRENGE REGELN:
         }
 
         let rawReply = data.choices[0].message.content;
-        finishReply(rawReply);
+
+        const openTag = rawReply.match(/\[OPEN:([^\]]+)\]/i);
+        if (openTag) {
+          const targetUrl = openTag[1].trim();
+          const isApp = !targetUrl.startsWith('http');
+          openTargetUrl(targetUrl, "Anwendung", isApp);
+        }
+
+        const reply = cleanText(rawReply);
+        chatHistory.push({ role: "assistant", content: reply });
+
+        subtitle.innerText = reply;
+        isProcessing = false;
+        speak(reply);
         return;
 
       } catch (error) {
@@ -1157,23 +1044,6 @@ STRENGE REGELN:
     }
   }
 
-  function finishReply(rawReply) {
-    const openTag = rawReply.match(/\[OPEN:([^\]]+)\]/i);
-    if (openTag) {
-      const targetUrl = openTag[1].trim();
-      const isApp = !targetUrl.startsWith('http');
-      openTargetUrl(targetUrl, "Anwendung", isApp);
-    }
-
-    const reply = cleanText(rawReply);
-    chatHistory.push({ role: "assistant", content: reply });
-
-    subtitle.innerText = reply;
-    isProcessing = false;
-    speak(reply);
-  }
-
-  // Satzweise Sprachausgabe + Browser-Keepalive verhindert abgeschnittene Enden bei Online-Stimmen!
   function speak(text) {
     clearInterval(keepAliveTimer);
     window.speechSynthesis.cancel();
@@ -1191,7 +1061,6 @@ STRENGE REGELN:
     hud.classList.add('speaking');
     statusText.innerText = "J.A.R.V.I.S. SPRICHT";
 
-    // Verhindert den bekannten Chromium/Edge-Bug, bei dem Online-Stimmen nach 14 Sekunden abbrechen
     keepAliveTimer = setInterval(() => {
       if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
         window.speechSynthesis.pause();
