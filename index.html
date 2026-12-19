@@ -191,18 +191,18 @@
     border: 1px solid rgba(0, 243, 255, 0.45);
     color: var(--primary);
     font-family: 'Rajdhani', sans-serif;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     font-weight: 600;
-    padding: 6px 9px;
+    padding: 5px 8px;
     border-radius: 4px;
     outline: none;
   }
   select, button { cursor: pointer; }
-  input[type="text"] { width: 195px; user-select: text; }
+  input[type="text"] { width: 185px; user-select: text; }
   input[type="text"]::placeholder { color: rgba(0, 243, 255, 0.45); }
   select option { background: #020813; color: var(--primary); }
   button:hover { background: rgba(0, 243, 255, 0.25); box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
-  .label-tiny { font-size: 0.66rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; display: block; margin-bottom: 2px; }
+  .label-tiny { font-size: 0.64rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; display: block; margin-bottom: 2px; }
 
   @media (max-width: 768px) {
     .hud-header-left { top: 16px; left: 16px; }
@@ -242,8 +242,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XVI</div>
-    <div class="sub-info" id="net-status">NAJIB // UNLIMITED ENGINE + SPOTIFY</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XVII</div>
+    <div class="sub-info" id="net-status">NAJIB // MULTI-BRAIN ENGINE</div>
   </div>
 
   <div id="musicWidget">
@@ -280,6 +280,14 @@
 
   <div class="controls-bottom">
     <div>
+      <span class="label-tiny">KI-Gehirn:</span>
+      <select id="brainSelect" onchange="onBrainChange()">
+        <option value="groq">Groq (Gratis-Key aktiv)</option>
+        <option value="gemini">Google Gemini (Gratis-Key)</option>
+        <option value="openai">ChatGPT / OpenAI (Key)</option>
+      </select>
+    </div>
+    <div>
       <span class="label-tiny">Stimm-Profil:</span>
       <select id="voiceSelect" onchange="saveSettings()"></select>
     </div>
@@ -292,9 +300,9 @@
       </select>
     </div>
     <div style="align-self: flex-end;">
-      <button onclick="testVoice()">TEST</button>
-      <button onclick="setHomeAddress()" title="Heimadresse fest speichern">ORT KALIBRIEREN</button>
-      <button onclick="resetMemory()">NEUES THEMA</button>
+      <button onclick="setBrainKey()" title="API-Key für Gemini oder ChatGPT hinterlegen">KEY SETZEN</button>
+      <button onclick="setHomeAddress()" title="Heimadresse fest speichern">ORT</button>
+      <button onclick="resetMemory()" title="Gesprächsthema zurücksetzen">NEUES THEMA</button>
     </div>
   </div>
 
@@ -304,15 +312,17 @@
   </div>
 
 <script>
-  const API_KEY = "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";
+  const DEFAULT_GROQ_KEY = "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";
 
   const hud = document.getElementById('hud');
   const statusText = document.getElementById('status');
   const subtitle = document.getElementById('subtitle');
+  const brainSelect = document.getElementById('brainSelect');
   const voiceSelect = document.getElementById('voiceSelect');
   const pitchSelect = document.getElementById('pitchSelect');
   const textInput = document.getElementById('textInput');
   const gpsInfo = document.getElementById('gps-info');
+  const netStatus = document.getElementById('net-status');
   const musicWidget = document.getElementById('musicWidget');
   const audioPlayer = document.getElementById('audioPlayer');
   const musicTitle = document.getElementById('musicTitle');
@@ -329,12 +339,72 @@
   let chatHistory = [];
   let exactLocationText = "Standort noch nicht freigegeben";
 
+  const savedBrain = localStorage.getItem('jarvis_brain') || 'groq';
+  brainSelect.value = savedBrain;
+
   const savedPitch = localStorage.getItem('jarvis_pitch');
   if (savedPitch) pitchSelect.value = savedPitch;
+
+  function updateBrainBadge() {
+    const b = brainSelect.value;
+    if (b === 'gemini') netStatus.innerText = "NAJIB // GEHIRN: GOOGLE GEMINI";
+    else if (b === 'openai') netStatus.innerText = "NAJIB // GEHIRN: CHATGPT (OPENAI)";
+    else netStatus.innerText = "NAJIB // GEHIRN: GROQ MULTI-AI";
+  }
+  updateBrainBadge();
 
   function saveSettings() {
     if (voiceSelect.value) localStorage.setItem('jarvis_voice', voiceSelect.value);
     localStorage.setItem('jarvis_pitch', pitchSelect.value);
+    localStorage.setItem('jarvis_brain', brainSelect.value);
+    updateBrainBadge();
+  }
+
+  function onBrainChange() {
+    saveSettings();
+    const b = brainSelect.value;
+    if (b === 'gemini' && !localStorage.getItem('jarvis_key_gemini')) {
+      setBrainKey();
+    } else if (b === 'openai' && !localStorage.getItem('jarvis_key_openai')) {
+      setBrainKey();
+    } else {
+      const name = b === 'gemini' ? 'Google Gemini' : (b === 'openai' ? 'ChatGPT' : 'Groq');
+      speak(`Gehirn auf ${name} umgeschaltet, Najib.`);
+    }
+  }
+
+  function setBrainKey() {
+    const b = brainSelect.value;
+    if (b === 'groq') {
+      const cur = localStorage.getItem('jarvis_key_groq') || DEFAULT_GROQ_KEY;
+      const val = prompt("Groq API-Key (beginnt mit gsk_...):", cur);
+      if (val && val.trim()) {
+        localStorage.setItem('jarvis_key_groq', val.trim());
+        cachedModels = null;
+        speak("Groq Key aktualisiert, Najib.");
+      }
+    } else if (b === 'gemini') {
+      const cur = localStorage.getItem('jarvis_key_gemini') || "";
+      const val = prompt("Kostenlosen Google Gemini API-Key eingeben (von aistudio.google.com, beginnt mit AIza...):", cur);
+      if (val && val.trim()) {
+        localStorage.setItem('jarvis_key_gemini', val.trim());
+        speak("Google Gemini Gehirn erfolgreich verbunden, Najib.");
+      }
+    } else if (b === 'openai') {
+      const cur = localStorage.getItem('jarvis_key_openai') || "";
+      const val = prompt("ChatGPT / OpenAI API-Key eingeben (von platform.openai.com, beginnt mit sk-...):", cur);
+      if (val && val.trim()) {
+        localStorage.setItem('jarvis_key_openai', val.trim());
+        speak("ChatGPT Gehirn erfolgreich verbunden, Najib.");
+      }
+    }
+  }
+
+  function getActiveKey(provider) {
+    if (provider === 'groq') return localStorage.getItem('jarvis_key_groq') || DEFAULT_GROQ_KEY;
+    if (provider === 'gemini') return localStorage.getItem('jarvis_key_gemini') || "";
+    if (provider === 'openai') return localStorage.getItem('jarvis_key_openai') || "";
+    return "";
   }
 
   function resetMemory() {
@@ -467,17 +537,6 @@
   loadVoices();
   window.speechSynthesis.onvoiceschanged = loadVoices;
 
-  function testVoice() {
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-      isSpeaking = false;
-      hud.classList.remove('speaking');
-      statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
-      return;
-    }
-    speak("Stimmprofil aktiv, Najib. Direktes Spotify-Playback und unbegrenzte KI-Engine sind bereit.");
-  }
-
   function cleanText(raw) {
     return raw
       .replace(/\[OPEN:[^\]]*\]/gi, '')
@@ -507,16 +566,14 @@
     }
   }
 
-  // Direktes Spotify-Autoplay (erkennt auch Spracherkennungs-Varianten wie "thizzy", "tisi", "tizzy", "dizzy")
   async function playOnSpotifyDirect(songQuery) {
     let cleanSong = songQuery
       .replace(/^(?:hey\s+|hi\s+|hallo\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '')
-      .replace(/^(?:mach|mache|spiel|spiele|hör|höre|starte|öffne|öfne|ffne)\s+(?:bitte\s+|mal\s+|mir\s+)?/i, '')
+      .replace(/^(?:mach|mache|spiel|spiele|piel|hör|höre|starte|öffne|öfne|ffne)\s+(?:bitte\s+|mal\s+|mir\s+)?/i, '')
       .replace(/(?:auf\s+spotify|bei\s+spotify|in\s+spotify|über\s+spotify|mit\s+spotify|spotify|an|ab|musik|das\s+lied|den\s+song)/gi, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
 
-    // Typische Hörfehler der deutschen Spracherkennung bei Künstlernamen glätten
     cleanSong = cleanSong.replace(/(?:tisi|tizzy|dizzy|this is)\s+balotelli/gi, "Thizzy Balotelli");
 
     if (!cleanSong) {
@@ -536,7 +593,6 @@
     let displayName = cleanSong;
     let previewUrl = null;
 
-    // 1. Song-Metadaten & Audio-Vorschau über iTunes API (komplett kostenlos & ohne Rate-Limit)
     try {
       const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanSong)}&media=music&limit=1`);
       const data = await res.json();
@@ -552,12 +608,11 @@
       musicTitle.innerText = cleanSong;
     }
 
-    // 2. Exakten Spotify Track-Link suchen (mit schnellem, nicht-ausgelastetem Modell)
     let directTrackUri = null;
     try {
       const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${API_KEY}` },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getActiveKey('groq')}` },
         body: JSON.stringify({
           model: "groq/compound-mini",
           temperature: 0,
@@ -577,7 +632,6 @@
       }
     } catch (e) {}
 
-    // 3. Spotify App mit direktem Track-URI (startet sofort!) oder direkter Suche öffnen
     const targetUri = directTrackUri || spotifySearchUri;
     spFallback.href = targetUri;
     actionLinkBtn.href = targetUri;
@@ -761,7 +815,6 @@
 
     const lower = userText.toLowerCase();
 
-    // 1. Adresse per Sprache kalibrieren
     const addrMatch = userText.match(/(?:ich wohne|ich bin|meine adresse ist|hausnummer|bei nummer|ich bin bei)\s+(.+)/i);
     if (addrMatch && (lower.includes("hausnummer") || lower.includes("straße") || lower.includes("strasse") || lower.includes("wohne") || /\d{1,3}[a-z]?/i.test(addrMatch[1]))) {
       let corrected = addrMatch[1].replace(/[.!?]+$/, '').trim();
@@ -780,7 +833,6 @@
       return;
     }
 
-    // 2. Musik stoppen
     if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
       closeMusic();
       isProcessing = false;
@@ -790,7 +842,6 @@
       return;
     }
 
-    // 3. Direktes Musik- & Spotify-Abspielen (erkennt auch verschluckte Anfangsbuchstaben wie "piel", "ach ... an")
     const isMusicCommand =
       /^(?:spiel|spiele|piel|spiele|hör|höre)\s+/i.test(lower) ||
       lower.includes("spiel musik") ||
@@ -809,7 +860,6 @@
       return;
     }
 
-    // 4. PC-Apps & Webseiten öffnen
     const sysReply = handleSystemCommand(userText);
     if (sysReply) {
       isProcessing = false;
@@ -818,7 +868,6 @@
       return;
     }
 
-    // 5. KI-Anfrage mit großer Modell-Rotation (inkl. Meta Llama & Qwen als Rate-Limit-Schutz!)
     statusText.innerText = "VERARBEITE...";
     await askJarvis(userText);
   }
@@ -853,7 +902,6 @@
 
   async function getBestModels() {
     if (cachedModels) return cachedModels;
-    // Große Rotation über 8 verschiedene Modelle mit getrennten Tageskontingenten
     const priority = [
       "groq/compound-mini",
       "groq/compound",
@@ -866,7 +914,7 @@
     ];
     try {
       const res = await fetch("https://api.groq.com/openai/v1/models", {
-        headers: { "Authorization": `Bearer ${API_KEY}` }
+        headers: { "Authorization": `Bearer ${getActiveKey('groq')}` }
       });
       const data = await res.json();
       if (data && data.data) {
@@ -878,6 +926,55 @@
       }
     } catch (e) {}
     return priority;
+  }
+
+  // Google Gemini Gehirn (mit Live-Google-Suche!)
+  async function callGeminiBrain(systemPrompt, prompt) {
+    const key = getActiveKey('gemini');
+    if (!key) throw new Error("Kein Gemini-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
+
+    const contents = chatHistory.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }]
+    }));
+
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: contents,
+        tools: [{ googleSearch: {} }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 250 }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "Gemini HTTP " + res.status);
+    return data.candidates[0].content.parts.map(p => p.text || "").join(" ");
+  }
+
+  // ChatGPT / OpenAI Gehirn (mit Live-Websuche!)
+  async function callOpenAIBrain(systemPrompt) {
+    const key = getActiveKey('openai');
+    if (!key) throw new Error("Kein ChatGPT-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
+
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini-search-preview",
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...chatHistory
+        ]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "OpenAI HTTP " + res.status);
+    return data.choices[0].message.content;
   }
 
   async function askJarvis(prompt) {
@@ -904,12 +1001,44 @@ STRENGE REGELN:
       chatHistory = chatHistory.slice(chatHistory.length - 6);
     }
 
+    const activeBrain = brainSelect.value;
+
+    // 1. Wenn Google Gemini gewählt ist
+    if (activeBrain === 'gemini') {
+      try {
+        const rawReply = await callGeminiBrain(systemPrompt, prompt);
+        finishReply(rawReply);
+        return;
+      } catch (err) {
+        chatHistory.pop();
+        isProcessing = false;
+        statusText.innerText = "GEMINI-HINWEIS";
+        subtitle.innerText = err.message;
+        return;
+      }
+    }
+
+    // 2. Wenn ChatGPT / OpenAI gewählt ist
+    if (activeBrain === 'openai') {
+      try {
+        const rawReply = await callOpenAIBrain(systemPrompt);
+        finishReply(rawReply);
+        return;
+      } catch (err) {
+        chatHistory.pop();
+        isProcessing = false;
+        statusText.innerText = "CHATGPT-HINWEIS";
+        subtitle.innerText = err.message;
+        return;
+      }
+    }
+
+    // 3. Standard: Groq Multi-Model Rotation
     const models = await getBestModels();
     let lastErr = "Unbekannter Fehler";
 
     for (const modelName of models) {
       try {
-        const isCompound = modelName.includes("compound");
         const isGptOss = modelName.includes("gpt-oss");
         const bodyObj = {
           model: modelName,
@@ -930,7 +1059,7 @@ STRENGE REGELN:
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${API_KEY}`
+            "Authorization": `Bearer ${getActiveKey('groq')}`
           },
           body: JSON.stringify(bodyObj)
         });
@@ -943,20 +1072,7 @@ STRENGE REGELN:
         }
 
         let rawReply = data.choices[0].message.content;
-
-        const openTag = rawReply.match(/\[OPEN:([^\]]+)\]/i);
-        if (openTag) {
-          const targetUrl = openTag[1].trim();
-          const isApp = !targetUrl.startsWith('http');
-          openTargetUrl(targetUrl, "Anwendung", isApp);
-        }
-
-        const reply = cleanText(rawReply);
-        chatHistory.push({ role: "assistant", content: reply });
-
-        subtitle.innerText = reply;
-        isProcessing = false;
-        speak(reply);
+        finishReply(rawReply);
         return;
 
       } catch (error) {
@@ -971,6 +1087,22 @@ STRENGE REGELN:
     if (micActive) {
       setTimeout(() => { try { recognition.start(); } catch(e) {} }, 500);
     }
+  }
+
+  function finishReply(rawReply) {
+    const openTag = rawReply.match(/\[OPEN:([^\]]+)\]/i);
+    if (openTag) {
+      const targetUrl = openTag[1].trim();
+      const isApp = !targetUrl.startsWith('http');
+      openTargetUrl(targetUrl, "Anwendung", isApp);
+    }
+
+    const reply = cleanText(rawReply);
+    chatHistory.push({ role: "assistant", content: reply });
+
+    subtitle.innerText = reply;
+    isProcessing = false;
+    speak(reply);
   }
 
   function speak(text) {
