@@ -158,18 +158,24 @@
     position: absolute;
     top: 86px;
     right: 32px;
-    background: rgba(2, 14, 28, 0.92);
+    background: rgba(2, 14, 28, 0.94);
     border: 1px solid var(--primary);
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.3);
     border-radius: 6px;
-    padding: 10px 14px;
+    padding: 12px 14px;
     z-index: 20;
-    width: 300px;
+    width: 315px;
   }
-  .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.8rem; font-family: 'Orbitron', sans-serif; }
+  .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.78rem; font-family: 'Orbitron', sans-serif; }
   .music-close { cursor: pointer; color: var(--alert); font-weight: bold; padding: 0 4px; }
-  #musicTitle { font-size: 0.92rem; color: #fff; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #musicTitle { font-size: 0.95rem; color: #fff; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   audio { width: 100%; height: 32px; filter: invert(90%) hue-rotate(155deg); }
+  .music-links { display: flex; justify-content: space-between; margin-top: 8px; gap: 6px; }
+  .music-links a {
+    flex: 1; text-align: center; padding: 4px 6px; border-radius: 4px; font-size: 0.76rem; font-weight: 700;
+    text-decoration: none; border: 1px solid rgba(0, 243, 255, 0.4); color: #00f3ff; background: rgba(0, 243, 255, 0.1);
+  }
+  .music-links a.spotify-btn { border-color: #1db954; color: #1ed760; background: rgba(29, 185, 84, 0.12); }
 
   .controls-bottom {
     position: absolute; bottom: 22px; left: 32px;
@@ -236,8 +242,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XIV</div>
-    <div class="sub-info" id="net-status">NAJIB // SMART VOICE + SYSTEM</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XV</div>
+    <div class="sub-info" id="net-status">NAJIB // DIRECT SPOTIFY + AUDIO</div>
   </div>
 
   <div id="musicWidget">
@@ -247,8 +253,9 @@
     </div>
     <div id="musicTitle">Lade Track...</div>
     <audio id="audioPlayer" controls></audio>
-    <div style="margin-top: 6px; text-align: right;">
-      <a id="ytFallback" href="#" target="_blank" style="color: #00f3ff; font-size: 0.78rem; text-decoration: none;">↗ Vollversion auf YouTube öffnen</a>
+    <div class="music-links">
+      <a id="spFallback" class="spotify-btn" href="#">▶ Spotify App</a>
+      <a id="ytFallback" href="#" target="_blank">↗ YouTube</a>
     </div>
   </div>
 
@@ -292,7 +299,7 @@
   </div>
 
   <div class="controls-right">
-    <input type="text" id="textInput" placeholder="Frage oder 'Öffne YouTube...'" onkeydown="if(event.key==='Enter') sendTyped()">
+    <input type="text" id="textInput" placeholder="Frage oder 'Spiel Thizzy Balotelli...'" onkeydown="if(event.key==='Enter') sendTyped()">
     <button onclick="sendTyped()">SENDEN</button>
   </div>
 
@@ -310,6 +317,7 @@
   const audioPlayer = document.getElementById('audioPlayer');
   const musicTitle = document.getElementById('musicTitle');
   const ytFallback = document.getElementById('ytFallback');
+  const spFallback = document.getElementById('spFallback');
   const actionLinkBox = document.getElementById('actionLinkBox');
   const actionLinkBtn = document.getElementById('actionLinkBtn');
 
@@ -467,7 +475,7 @@
       statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. System-Zugriff und Schnellstart sind bereit.");
+    speak("Stimmprofil aktiv, Najib. Direktes Spotify-Playback und Systemsteuerung sind bereit.");
   }
 
   function cleanText(raw) {
@@ -499,6 +507,94 @@
     }
   }
 
+  // Direktes Spotify-Autoplay (sucht exakten Spotify-Track-URI oder startet direkte Suche in der Spotify-App)
+  async function playOnSpotifyDirect(songQuery) {
+    const cleanSong = songQuery
+      .replace(/^(?:hey\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '')
+      .replace(/^(?:mach|mache|spiel|spiele|hör|höre|starte|öffne|öfne|ffne)\s+(?:bitte\s+|mal\s+|mir\s+)?/i, '')
+      .replace(/(?:auf\s+spotify|bei\s+spotify|in\s+spotify|über\s+spotify|mit\s+spotify|spotify|an|ab|musik|das\s+lied|den\s+song)/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    if (!cleanSong) {
+      openTargetUrl('spotify:', 'Spotify App', true);
+      const msg = "Ich öffne Spotify, Najib.";
+      subtitle.innerText = msg;
+      speak(msg);
+      return;
+    }
+
+    musicWidget.style.display = 'block';
+    musicTitle.innerText = `Spotify: ${cleanSong}...`;
+    const spotifySearchUri = `spotify:search:${encodeURIComponent(cleanSong)}`;
+    spFallback.href = spotifySearchUri;
+    ytFallback.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanSong)}`;
+
+    let displayName = cleanSong;
+    let previewUrl = null;
+
+    // 1. Song-Metadaten & Audio-Vorschau holen
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanSong)}&media=music&limit=1`);
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const track = data.results[0];
+        displayName = `${track.artistName} - ${track.trackName}`;
+        previewUrl = track.previewUrl;
+        musicTitle.innerText = displayName;
+      } else {
+        musicTitle.innerText = cleanSong;
+      }
+    } catch (e) {
+      musicTitle.innerText = cleanSong;
+    }
+
+    // 2. Exakten Spotify Track-Link (open.spotify.com/track/...) im Netz suchen, damit Spotify den Song direkt abspielt!
+    let directTrackUri = null;
+    try {
+      const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${API_KEY}` },
+        body: JSON.stringify({
+          model: "groq/compound-mini",
+          temperature: 0,
+          messages: [{
+            role: "user",
+            content: `Suche den exakten Spotify Track Link (open.spotify.com/track/...) für das Lied "${displayName}". Gib NUR die URL oder die 22-stellige Track-ID zurück, sonst nichts.`
+          }]
+        })
+      });
+      const spData = await spRes.json();
+      if (spData && spData.choices && spData.choices[0]) {
+        const txt = spData.choices[0].message.content;
+        const idMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]{22})/i);
+        if (idMatch) {
+          directTrackUri = `spotify:track:${idMatch[1]}`;
+        }
+      }
+    } catch (e) {}
+
+    // 3. Spotify App mit direktem Track-URI (startet sofort!) oder direkter Suche öffnen
+    const targetUri = directTrackUri || spotifySearchUri;
+    spFallback.href = targetUri;
+    actionLinkBtn.href = targetUri;
+    actionLinkBtn.removeAttribute('target');
+    actionLinkBtn.innerText = `▶ ${displayName.toUpperCase()} IN SPOTIFY STARTEN`;
+    actionLinkBox.style.display = 'block';
+
+    // Desktop-App aufrufen
+    window.location.href = targetUri;
+
+    // Falls Nutzer kein Spotify installiert hat, läuft parallel der Audio-Stream im HUD bereit
+    if (previewUrl) {
+      audioPlayer.src = previewUrl;
+    }
+
+    const msg = `Ich starte ${displayName} direkt auf Spotify, Najib.`;
+    subtitle.innerText = msg;
+    speak(msg);
+  }
+
   function handleSystemCommand(userText) {
     const cleaned = userText.replace(/^(?:hey\s+|hi\s+|hallo\s+|ok\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '').trim();
     const lower = cleaned.toLowerCase().replace(/[.!?]+$/, '').trim();
@@ -518,7 +614,6 @@
       return `Ich habe die Google-Suche für ${q} geöffnet, Najib.`;
     }
 
-    // Erfasst auch verschluckte Anfangsbuchstaben wie "ffne", "öfne", "start", "mach"
     const hasActionVerb = /(?:öffne|oeffne|öfne|ffne|starte|start|mach|mache|zeig|zeige|geh|gehe|aufmachen|starten|öffnen|oeffen|rufen|aufrufen)/i.test(lower);
     if (!hasActionVerb) return null;
 
@@ -580,34 +675,6 @@
     return null;
   }
 
-  async function playMusicQuery(query) {
-    const cleanQuery = query.replace(/^(?:hey\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '').replace(/^(spiel|spiele|mach|mache|hör|höre|musik|lied|song|bitte|mal|mir|von|an|ab)\s+/gi, '').trim() || query;
-    musicWidget.style.display = 'block';
-    musicTitle.innerText = `Suche: ${cleanQuery}...`;
-    ytFallback.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`;
-
-    try {
-      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&media=music&limit=1`);
-      const data = await res.json();
-      if (data.results && data.results.length > 0) {
-        const track = data.results[0];
-        musicTitle.innerText = `${track.artistName} - ${track.trackName}`;
-        audioPlayer.src = track.previewUrl;
-        audioPlayer.play().catch(() => {});
-        const msg = `Ich spiele jetzt ${track.trackName} von ${track.artistName} ab, Najib.`;
-        subtitle.innerText = msg;
-        speak(msg);
-        return;
-      }
-    } catch (e) {}
-
-    musicTitle.innerText = cleanQuery;
-    openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`, `YouTube: ${cleanQuery}`, false);
-    const msg = `Ich habe die Suche für ${cleanQuery} auf YouTube geöffnet, Najib.`;
-    subtitle.innerText = msg;
-    speak(msg);
-  }
-
   function closeMusic() {
     audioPlayer.pause();
     audioPlayer.src = '';
@@ -655,7 +722,6 @@
         try { recognition.stop(); } catch(e) {}
         triggerQuery(finalStr.trim());
       } else {
-        // 1,15s Pause abwarten, damit der erste Buchstabe ("Öffne") vollständig erfasst wird!
         silenceTimer = setTimeout(() => {
           if (latestTranscript && !isProcessing) {
             try { recognition.stop(); } catch(e) {}
@@ -713,7 +779,7 @@
       return;
     }
 
-    // 2. Musik stoppen oder starten
+    // 2. Musik stoppen
     if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
       closeMusic();
       isProcessing = false;
@@ -722,13 +788,27 @@
       speak(msg);
       return;
     }
-    if (lower.startsWith("spiel ") || lower.startsWith("spiele ") || lower.includes("spiel musik") || lower.includes("mach musik") || lower.includes("lied von")) {
+
+    // 3. Direktes Musik- & Spotify-Abspielen ("Spiel Thizzy Balotelli", "Mach ... auf Spotify an", "Spiel ... ab")
+    const isMusicCommand =
+      lower.startsWith("spiel ") ||
+      lower.startsWith("spiele ") ||
+      lower.includes("spiel musik") ||
+      lower.includes("mach musik") ||
+      lower.includes("lied von") ||
+      lower.includes("auf spotify") ||
+      lower.includes("bei spotify") ||
+      lower.includes("in spotify") ||
+      (/(?:mach|mache|spiel|spiele)\s+.+?\s+(?:an|ab)$/i.test(lower) && !lower.includes("youtube") && !lower.includes("tiktok") && !lower.includes("instagram") && !lower.includes("netflix"));
+
+    if (isMusicCommand) {
+      statusText.innerText = "STARTE SPOTIFY...";
+      await playOnSpotifyDirect(userText);
       isProcessing = false;
-      await playMusicQuery(userText);
       return;
     }
 
-    // 3. PC-Apps & Webseiten öffnen
+    // 4. PC-Apps & Webseiten öffnen
     const sysReply = handleSystemCommand(userText);
     if (sysReply) {
       isProcessing = false;
@@ -737,7 +817,7 @@
       return;
     }
 
-    // 4. KI-Anfrage (mit Steuerungs-Fähigkeit als Backup!)
+    // 5. KI-Anfrage
     statusText.innerText = "VERARBEITE...";
     await askJarvis(userText);
   }
