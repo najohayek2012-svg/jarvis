@@ -242,8 +242,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XVII</div>
-    <div class="sub-info" id="net-status">NAJIB // MULTI-BRAIN ENGINE</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XVIII</div>
+    <div class="sub-info" id="net-status">NAJIB // GEMINI 3.5 + MULTI-BRAIN</div>
   </div>
 
   <div id="musicWidget">
@@ -282,8 +282,8 @@
     <div>
       <span class="label-tiny">KI-Gehirn:</span>
       <select id="brainSelect" onchange="onBrainChange()">
-        <option value="groq">Groq (Gratis-Key aktiv)</option>
         <option value="gemini">Google Gemini (Gratis-Key)</option>
+        <option value="groq">Groq (Gratis-Key aktiv)</option>
         <option value="openai">ChatGPT / OpenAI (Key)</option>
       </select>
     </div>
@@ -333,13 +333,15 @@
 
   let availableVoices = [];
   let cachedModels = null;
+  let cachedGeminiModels = null;
   let micActive = false;
   let isSpeaking = false;
   let isProcessing = false;
   let chatHistory = [];
   let exactLocationText = "Standort noch nicht freigegeben";
 
-  const savedBrain = localStorage.getItem('jarvis_brain') || 'groq';
+  // Automatisch auf Gemini stellen, falls ein Gemini-Key gespeichert wurde
+  const savedBrain = localStorage.getItem('jarvis_brain') || (localStorage.getItem('jarvis_key_gemini') ? 'gemini' : 'groq');
   brainSelect.value = savedBrain;
 
   const savedPitch = localStorage.getItem('jarvis_pitch');
@@ -347,7 +349,7 @@
 
   function updateBrainBadge() {
     const b = brainSelect.value;
-    if (b === 'gemini') netStatus.innerText = "NAJIB // GEHIRN: GOOGLE GEMINI";
+    if (b === 'gemini') netStatus.innerText = "NAJIB // GEHIRN: GOOGLE GEMINI 3.5";
     else if (b === 'openai') netStatus.innerText = "NAJIB // GEHIRN: CHATGPT (OPENAI)";
     else netStatus.innerText = "NAJIB // GEHIRN: GROQ MULTI-AI";
   }
@@ -385,14 +387,15 @@
       }
     } else if (b === 'gemini') {
       const cur = localStorage.getItem('jarvis_key_gemini') || "";
-      const val = prompt("Kostenlosen Google Gemini API-Key eingeben (von aistudio.google.com, beginnt mit AIza...):", cur);
+      const val = prompt("Kostenlosen Google Gemini API-Key eingeben (beginnt mit AIza...):", cur);
       if (val && val.trim()) {
         localStorage.setItem('jarvis_key_gemini', val.trim());
+        cachedGeminiModels = null;
         speak("Google Gemini Gehirn erfolgreich verbunden, Najib.");
       }
     } else if (b === 'openai') {
       const cur = localStorage.getItem('jarvis_key_openai') || "";
-      const val = prompt("ChatGPT / OpenAI API-Key eingeben (von platform.openai.com, beginnt mit sk-...):", cur);
+      const val = prompt("ChatGPT / OpenAI API-Key eingeben (beginnt mit sk-...):", cur);
       if (val && val.trim()) {
         localStorage.setItem('jarvis_key_openai', val.trim());
         speak("ChatGPT Gehirn erfolgreich verbunden, Najib.");
@@ -610,25 +613,38 @@
 
     let directTrackUri = null;
     try {
-      const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getActiveKey('groq')}` },
-        body: JSON.stringify({
-          model: "groq/compound-mini",
-          temperature: 0,
-          messages: [{
-            role: "user",
-            content: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.`
-          }]
-        })
-      });
-      const spData = await spRes.json();
-      if (spData && spData.choices && spData.choices[0]) {
-        const txt = spData.choices[0].message.content;
+      const gemKey = getActiveKey('gemini');
+      if (gemKey) {
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${gemKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.` }] }],
+            tools: [{ googleSearch: {} }]
+          })
+        });
+        const gData = await gRes.json();
+        const txt = gData?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join(" ") || "";
         const idMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]{22})/i);
-        if (idMatch) {
-          directTrackUri = `spotify:track:${idMatch[1]}`;
-        }
+        if (idMatch) directTrackUri = `spotify:track:${idMatch[1]}`;
+      }
+      if (!directTrackUri) {
+        const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getActiveKey('groq')}` },
+          body: JSON.stringify({
+            model: "groq/compound-mini",
+            temperature: 0,
+            messages: [{
+              role: "user",
+              content: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.`
+            }]
+          })
+        });
+        const spData = await spRes.json();
+        const txt = spData?.choices?.[0]?.message?.content || "";
+        const idMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]{22})/i);
+        if (idMatch) directTrackUri = `spotify:track:${idMatch[1]}`;
       }
     } catch (e) {}
 
@@ -928,8 +944,38 @@
     return priority;
   }
 
-  // Google Gemini Gehirn (mit Live-Google-Suche!)
-  async function callGeminiBrain(systemPrompt, prompt) {
+  async function getGeminiModels(key) {
+    if (cachedGeminiModels) return cachedGeminiModels;
+    const priority = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash",
+      "gemini-3-flash-preview",
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash"
+    ];
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
+      const data = await res.json();
+      if (data && data.models) {
+        const valid = data.models
+          .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes("generateContent"))
+          .map(m => m.name.replace("models/", ""))
+          .filter(id => id.includes("gemini") && !id.includes("vision") && !id.includes("embedding"));
+        const ordered = [
+          ...priority.filter(p => valid.includes(p)),
+          ...valid.filter(v => !priority.includes(v))
+        ];
+        if (ordered.length) {
+          cachedGeminiModels = ordered;
+          return cachedGeminiModels;
+        }
+      }
+    } catch (e) {}
+    return priority;
+  }
+
+  // Google Gemini Gehirn (mit automatischer Modell-Erkennung wie gemini-3.5-flash-lite & Google-Suche!)
+  async function callGeminiBrain(systemPrompt) {
     const key = getActiveKey('gemini');
     if (!key) throw new Error("Kein Gemini-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
 
@@ -938,22 +984,36 @@
       parts: [{ text: m.content }]
     }));
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: contents,
-        tools: [{ googleSearch: {} }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 250 }
-      })
-    });
-    const data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "Gemini HTTP " + res.status);
-    return data.candidates[0].content.parts.map(p => p.text || "").join(" ");
+    const models = await getGeminiModels(key);
+    let lastErr = "Unbekannter Gemini-Fehler";
+
+    for (const modelId of models) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${key}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: contents,
+            tools: [{ googleSearch: {} }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 250 }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          lastErr = data.error ? data.error.message : "Gemini HTTP " + res.status;
+          continue;
+        }
+        if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+          return data.candidates[0].content.parts.map(p => p.text || "").join(" ");
+        }
+      } catch (e) {
+        lastErr = e.message;
+      }
+    }
+    throw new Error(lastErr);
   }
 
-  // ChatGPT / OpenAI Gehirn (mit Live-Websuche!)
   async function callOpenAIBrain(systemPrompt) {
     const key = getActiveKey('openai');
     if (!key) throw new Error("Kein ChatGPT-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
@@ -1003,10 +1063,9 @@ STRENGE REGELN:
 
     const activeBrain = brainSelect.value;
 
-    // 1. Wenn Google Gemini gewählt ist
     if (activeBrain === 'gemini') {
       try {
-        const rawReply = await callGeminiBrain(systemPrompt, prompt);
+        const rawReply = await callGeminiBrain(systemPrompt);
         finishReply(rawReply);
         return;
       } catch (err) {
@@ -1018,7 +1077,6 @@ STRENGE REGELN:
       }
     }
 
-    // 2. Wenn ChatGPT / OpenAI gewählt ist
     if (activeBrain === 'openai') {
       try {
         const rawReply = await callOpenAIBrain(systemPrompt);
@@ -1033,7 +1091,6 @@ STRENGE REGELN:
       }
     }
 
-    // 3. Standard: Groq Multi-Model Rotation
     const models = await getBestModels();
     let lastErr = "Unbekannter Fehler";
 
