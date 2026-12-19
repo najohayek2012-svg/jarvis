@@ -41,26 +41,26 @@
   .bl { bottom: 16px; left: 16px; border-right: none; border-top: none; }
   .br { bottom: 16px; right: 16px; border-left: none; border-top: none; }
 
-  .hud-header-left { position: absolute; top: 26px; left: 32px; border-left: 3px solid var(--primary); padding-left: 12px; }
-  .hud-header-right { position: absolute; top: 26px; right: 32px; text-align: right; border-right: 3px solid var(--primary); padding-right: 12px; }
+  .hud-header-left { position: absolute; top: 26px; left: 32px; border-left: 3px solid var(--primary); padding-left: 12px; max-width: 45%; }
+  .hud-header-right { position: absolute; top: 26px; right: 32px; text-align: right; border-right: 3px solid var(--primary); padding-right: 12px; max-width: 45%; }
   .clock { font-family: 'Orbitron', sans-serif; font-size: 1.7rem; font-weight: 700; text-shadow: 0 0 15px rgba(0, 243, 255, 0.6); }
-  .sub-info { font-size: 0.8rem; letter-spacing: 2px; color: #70c8e8; text-transform: uppercase; margin-top: 2px; }
+  .sub-info { font-size: 0.78rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .reactor-wrapper {
     position: relative;
-    width: 290px;
-    height: 290px;
+    width: 280px;
+    height: 280px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
   }
 
-  .ring { position: absolute; border-radius: 50%; transition: all 0.4s ease; }
+  .ring { position: absolute; border-radius: 50%; transition: all 0.3s ease; }
 
-  .ring-outer { width: 285px; height: 285px; border: 1px dashed rgba(0, 243, 255, 0.4); animation: spin 24s linear infinite; }
+  .ring-outer { width: 275px; height: 275px; border: 1px dashed rgba(0, 243, 255, 0.4); animation: spin 24s linear infinite; }
   .ring-1 {
-    width: 245px; height: 245px;
+    width: 235px; height: 235px;
     border: 3px solid transparent;
     border-top: 3px solid var(--primary);
     border-bottom: 3px solid var(--primary);
@@ -68,13 +68,13 @@
     animation: spin 7s linear infinite;
   }
   .ring-2 {
-    width: 195px; height: 195px;
+    width: 185px; height: 185px;
     border: 5px dashed var(--secondary);
     opacity: 0.85;
     animation: spin-rev 11s linear infinite;
   }
   .ring-3 {
-    width: 150px; height: 150px;
+    width: 142px; height: 142px;
     border: 2px solid var(--primary);
     border-left-color: transparent;
     border-right-color: transparent;
@@ -82,26 +82,26 @@
   }
 
   .core {
-    width: 96px; height: 96px;
+    width: 92px; height: 92px;
     border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, var(--primary) 35%, #003a52 85%);
     box-shadow: 0 0 40px var(--primary), inset 0 0 20px #ffffff;
     display: flex; align-items: center; justify-content: center;
     font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.8rem; letter-spacing: 2px; color: #020813;
-    transition: transform 0.2s ease, box-shadow 0.3s ease;
+    transition: transform 0.15s ease, box-shadow 0.25s ease;
   }
 
-  .listening .ring-1 { border-top-color: var(--alert); border-bottom-color: var(--alert); box-shadow: 0 0 35px rgba(255, 42, 85, 0.5); animation-duration: 2.5s; }
+  .listening .ring-1 { border-top-color: var(--alert); border-bottom-color: var(--alert); box-shadow: 0 0 35px rgba(255, 42, 85, 0.5); animation-duration: 2s; }
   .listening .ring-2 { border-color: var(--alert); }
   .listening .core { background: radial-gradient(circle, #ffffff 0%, var(--alert) 40%, #520011 85%); box-shadow: 0 0 55px var(--alert); color: #fff; }
   .speaking .core { animation: core-beat 0.35s infinite alternate; box-shadow: 0 0 80px var(--primary), 0 0 120px var(--secondary); }
 
-  .equalizer { display: flex; gap: 5px; height: 20px; align-items: center; margin-top: 18px; opacity: 0.35; transition: opacity 0.3s; }
+  .equalizer { display: flex; gap: 5px; height: 18px; align-items: center; margin-top: 14px; opacity: 0.35; transition: opacity 0.2s; }
   .speaking .equalizer, .listening .equalizer { opacity: 1; }
   .bar { width: 4px; height: 6px; background: var(--primary); border-radius: 2px; box-shadow: 0 0 8px var(--primary); }
   .listening .bar { background: var(--alert); box-shadow: 0 0 8px var(--alert); }
   .speaking .bar { animation: eq 0.45s infinite ease-in-out alternate; }
-  .listening .bar { animation: eq 0.7s infinite ease-in-out alternate; }
+  .listening .bar { animation: eq 0.6s infinite ease-in-out alternate; }
   .bar:nth-child(1) { animation-delay: 0.05s; }
   .bar:nth-child(2) { animation-delay: 0.2s; }
   .bar:nth-child(3) { animation-delay: 0.35s; }
@@ -111,9 +111,9 @@
   .bar:nth-child(7) { animation-delay: 0.15s; }
 
   #status {
-    margin-top: 14px;
+    margin-top: 12px;
     font-family: 'Orbitron', sans-serif;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     letter-spacing: 3px;
     text-transform: uppercase;
     text-shadow: 0 0 12px var(--primary);
@@ -122,24 +122,43 @@
   }
 
   #subtitle {
-    margin-top: 12px;
-    max-width: 700px;
+    margin-top: 10px;
+    max-width: 720px;
     text-align: center;
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 1.4;
     color: #d6f7ff;
-    min-height: 54px;
+    min-height: 50px;
     padding: 0 24px;
     text-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
   }
 
+  /* Musik-Player Widget oben unter dem Header */
+  #musicWidget {
+    display: none;
+    position: absolute;
+    top: 86px;
+    right: 32px;
+    background: rgba(2, 14, 28, 0.92);
+    border: 1px solid var(--primary);
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+    border-radius: 6px;
+    padding: 10px 14px;
+    z-index: 20;
+    width: 300px;
+  }
+  .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.8rem; font-family: 'Orbitron', sans-serif; }
+  .music-close { cursor: pointer; color: var(--alert); font-weight: bold; padding: 0 4px; }
+  #musicTitle { font-size: 0.92rem; color: #fff; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  audio { width: 100%; height: 32px; filter: invert(90%) hue-rotate(155deg); }
+
   .controls-bottom {
-    position: absolute; bottom: 24px; left: 32px;
+    position: absolute; bottom: 22px; left: 32px;
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; z-index: 10;
   }
   .controls-right {
-    position: absolute; bottom: 24px; right: 32px;
+    position: absolute; bottom: 22px; right: 32px;
     display: flex; align-items: center; gap: 6px; z-index: 10;
   }
 
@@ -148,40 +167,41 @@
     border: 1px solid rgba(0, 243, 255, 0.45);
     color: var(--primary);
     font-family: 'Rajdhani', sans-serif;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 600;
     padding: 6px 9px;
     border-radius: 4px;
     outline: none;
   }
   select, button { cursor: pointer; }
-  input[type="text"] { width: 200px; user-select: text; }
+  input[type="text"] { width: 195px; user-select: text; }
   input[type="text"]::placeholder { color: rgba(0, 243, 255, 0.45); }
   select option { background: #020813; color: var(--primary); }
   button:hover { background: rgba(0, 243, 255, 0.25); box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
-  .label-tiny { font-size: 0.68rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; display: block; margin-bottom: 2px; }
+  .label-tiny { font-size: 0.66rem; letter-spacing: 1.5px; color: #70c8e8; text-transform: uppercase; display: block; margin-bottom: 2px; }
 
   @media (max-width: 768px) {
-    .hud-header-left { top: 18px; left: 18px; }
-    .hud-header-right { top: 18px; right: 18px; }
-    .clock { font-size: 1.15rem; }
-    .sub-info { font-size: 0.65rem; letter-spacing: 1px; }
-    .reactor-wrapper { width: 220px; height: 220px; margin-top: -30px; }
-    .ring-outer { width: 215px; height: 215px; }
-    .ring-1 { width: 185px; height: 185px; }
-    .ring-2 { width: 145px; height: 145px; }
-    .ring-3 { width: 110px; height: 110px; }
-    .core { width: 74px; height: 74px; font-size: 0.7rem; }
-    #subtitle { font-size: 1rem; padding: 0 16px; }
-    .controls-bottom { bottom: 66px; left: 16px; right: 16px; justify-content: center; }
-    .controls-right { bottom: 18px; left: 16px; right: 16px; justify-content: center; }
-    input[type="text"] { width: 100%; max-width: 240px; }
+    .hud-header-left { top: 16px; left: 16px; }
+    .hud-header-right { top: 16px; right: 16px; }
+    .clock { font-size: 1.1rem; }
+    .sub-info { font-size: 0.62rem; letter-spacing: 1px; }
+    .reactor-wrapper { width: 210px; height: 210px; margin-top: -25px; }
+    .ring-outer { width: 205px; height: 205px; }
+    .ring-1 { width: 175px; height: 175px; }
+    .ring-2 { width: 138px; height: 138px; }
+    .ring-3 { width: 105px; height: 105px; }
+    .core { width: 70px; height: 70px; font-size: 0.68rem; }
+    #musicWidget { top: 68px; right: 16px; left: 16px; width: auto; }
+    #subtitle { font-size: 0.98rem; padding: 0 16px; }
+    .controls-bottom { bottom: 64px; left: 16px; right: 16px; justify-content: center; }
+    .controls-right { bottom: 16px; left: 16px; right: 16px; justify-content: center; }
+    input[type="text"] { width: 100%; max-width: 230px; }
   }
 
   @keyframes spin { 100% { transform: rotate(360deg); } }
   @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
   @keyframes core-beat { 0% { transform: scale(1); } 100% { transform: scale(1.16); } }
-  @keyframes eq { 0% { height: 5px; } 100% { height: 20px; } }
+  @keyframes eq { 0% { height: 5px; } 100% { height: 18px; } }
 </style>
 </head>
 <body>
@@ -194,11 +214,25 @@
   <div class="hud-header-left">
     <div class="clock" id="clock">00:00:00</div>
     <div class="sub-info" id="date">LADE SYSTEMDATUM...</div>
+    <div class="sub-info" id="gps-info" style="color: #00f3ff;">GPS: ERMITTLE STANDORT...</div>
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.1rem;">J.A.R.V.I.S. // MARK VIII</div>
-    <div class="sub-info" id="net-status">NAJIB // KONTEXT-GEDÄCHTNIS</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK IX</div>
+    <div class="sub-info" id="net-status">NAJIB // TURBO + AUDIO + GPS</div>
+  </div>
+
+  <!-- Integrierter Musik-Player -->
+  <div id="musicWidget">
+    <div class="music-top">
+      <span>AUDIO-STREAM AKTIV</span>
+      <span class="music-close" onclick="closeMusic()">✕</span>
+    </div>
+    <div id="musicTitle">Lade Track...</div>
+    <audio id="audioPlayer" controls></audio>
+    <div style="margin-top: 6px; text-align: right;">
+      <a id="ytFallback" href="#" target="_blank" style="color: #00f3ff; font-size: 0.78rem; text-decoration: none;">↗ Vollversion auf YouTube öffnen</a>
+    </div>
   </div>
 
   <div class="reactor-wrapper" id="hud" onclick="toggleMic()">
@@ -232,12 +266,12 @@
     </div>
     <div style="align-self: flex-end;">
       <button onclick="testVoice()">TEST</button>
-      <button onclick="resetMemory()" title="Gesprächsthema zurücksetzen">NEUES THEMA</button>
+      <button onclick="resetMemory()">NEUES THEMA</button>
     </div>
   </div>
 
   <div class="controls-right">
-    <input type="text" id="textInput" placeholder="Frage eintippen..." onkeydown="if(event.key==='Enter') sendTyped()">
+    <input type="text" id="textInput" placeholder="Frage oder 'Spiel Musik...' " onkeydown="if(event.key==='Enter') sendTyped()">
     <button onclick="sendTyped()">SENDEN</button>
   </div>
 
@@ -250,6 +284,11 @@
   const voiceSelect = document.getElementById('voiceSelect');
   const pitchSelect = document.getElementById('pitchSelect');
   const textInput = document.getElementById('textInput');
+  const gpsInfo = document.getElementById('gps-info');
+  const musicWidget = document.getElementById('musicWidget');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const musicTitle = document.getElementById('musicTitle');
+  const ytFallback = document.getElementById('ytFallback');
 
   let availableVoices = [];
   let cachedModels = null;
@@ -257,6 +296,7 @@
   let isSpeaking = false;
   let isProcessing = false;
   let chatHistory = [];
+  let exactLocationText = "Standort noch nicht freigegeben";
 
   const savedPitch = localStorage.getItem('jarvis_pitch');
   if (savedPitch) pitchSelect.value = savedPitch;
@@ -268,9 +308,39 @@
 
   function resetMemory() {
     chatHistory = [];
-    playTone(440, 0.15);
+    playTone(440, 0.12);
     subtitle.innerText = "Gesprächsspeicher geleert. Neues Thema bereit, Najib.";
   }
+
+  // Exakten GPS-Standort (Straße, Hausnummer, Stadt) ermitteln
+  function initLocation() {
+    if (!navigator.geolocation) {
+      gpsInfo.innerText = "GPS: NICHT UNTERSTÜTZT";
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=de`);
+        const data = await res.json();
+        const a = data.address || {};
+        const road = a.road || a.pedestrian || a.suburb || "";
+        const house = a.house_number ? " " + a.house_number : "";
+        const postcode = a.postcode || "";
+        const city = a.city || a.town || a.village || a.municipality || "";
+        const district = a.suburb || a.city_district || "";
+        exactLocationText = `${road}${house}, ${postcode} ${city} ${district ? '(' + district + ')' : ''}`.trim();
+        gpsInfo.innerText = `GPS: ${road}${house}, ${city}`.toUpperCase();
+      } catch (e) {
+        exactLocationText = `Koordinaten: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        gpsInfo.innerText = "GPS: AKTIV";
+      }
+    }, () => {
+      gpsInfo.innerText = "GPS: BITTE STANDORT ERLAUBEN";
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  }
+  initLocation();
 
   function updateClock() {
     const now = new Date();
@@ -345,10 +415,10 @@
       window.speechSynthesis.cancel();
       isSpeaking = false;
       hud.classList.remove('speaking');
-      statusText.innerText = micActive ? "HÖRE DAUERHAFT ZU..." : "KLICKE 1X AUF DEN KERN";
+      statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. Kontext-Gedächtnis und Live-Suche sind einsatzbereit.");
+    speak("Stimmprofil aktiv, Najib. Turbo-Mikrofon, GPS und Audio-Stream sind bereit.");
   }
 
   function cleanText(raw) {
@@ -361,33 +431,95 @@
       .trim();
   }
 
+  // Musik-Funktion (spielt direkt im HUD ab + YouTube-Link)
+  async function playMusicQuery(query) {
+    const cleanQuery = query.replace(/^(spiel|spiele|mach|mache|hör|höre|musik|lied|song|bitte|mal|mir|von|an|ab)\s+/gi, '').trim() || query;
+    musicWidget.style.display = 'block';
+    musicTitle.innerText = `Suche: ${cleanQuery}...`;
+    ytFallback.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`;
+
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&media=music&limit=1`);
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const track = data.results[0];
+        musicTitle.innerText = `${track.artistName} - ${track.trackName}`;
+        audioPlayer.src = track.previewUrl;
+        audioPlayer.play().catch(() => {});
+        const msg = `Ich spiele jetzt ${track.trackName} von ${track.artistName} ab, Najib.`;
+        subtitle.innerText = msg;
+        speak(msg);
+        return;
+      }
+    } catch (e) {}
+
+    musicTitle.innerText = cleanQuery;
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`, '_blank');
+    const msg = `Ich habe die Suche für ${cleanQuery} auf YouTube geöffnet, Najib.`;
+    subtitle.innerText = msg;
+    speak(msg);
+  }
+
+  function closeMusic() {
+    audioPlayer.pause();
+    audioPlayer.src = '';
+    musicWidget.style.display = 'none';
+  }
+
+  // TURBO-MIKROFON: Erkennt Sprache sofort beim Sprechen und sendet ohne Verzögerung
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
+  let silenceTimer = null;
+  let latestTranscript = "";
 
   if (SpeechRecognition) {
     recognition = new SpeechRecognition();
     recognition.lang = 'de-DE';
     recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.interimResults = true; // Reagiert sofort in Echtzeit!
 
     recognition.onstart = () => {
+      latestTranscript = "";
       if (!isSpeaking && !isProcessing) {
         hud.classList.add('listening');
-        statusText.innerText = "HÖRE DAUERHAFT ZU...";
+        statusText.innerText = "HÖRE SCHNELL ZU...";
       }
     };
 
     recognition.onresult = async (event) => {
-      const userText = event.results[0][0].transcript.trim();
-      if (!userText) return;
-      hud.classList.remove('listening');
-      isProcessing = true;
-      statusText.innerText = "LIVE-RECHERCHE...";
-      subtitle.innerText = `Najib: "${userText}"`;
-      await askJarvis(userText);
+      clearTimeout(silenceTimer);
+      let interim = "";
+      let finalStr = "";
+
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          finalStr += event.results[i][0].transcript;
+        } else {
+          interim += event.results[i][0].transcript;
+        }
+      }
+
+      const currentText = (finalStr || interim).trim();
+      if (!currentText) return;
+      latestTranscript = currentText;
+      subtitle.innerText = `Najib: "${currentText}"`;
+
+      if (finalStr) {
+        try { recognition.stop(); } catch(e) {}
+        triggerQuery(finalStr.trim());
+      } else {
+        // Nach 850ms Sprechpause sofort absenden, ohne lange zu warten!
+        silenceTimer = setTimeout(() => {
+          if (latestTranscript && !isProcessing) {
+            try { recognition.stop(); } catch(e) {}
+            triggerQuery(latestTranscript);
+          }
+        }, 850);
+      }
     };
 
     recognition.onerror = (e) => {
+      clearTimeout(silenceTimer);
       hud.classList.remove('listening');
       if (e.error === 'not-allowed') {
         micActive = false;
@@ -396,13 +528,41 @@
     };
 
     recognition.onend = () => {
+      clearTimeout(silenceTimer);
       hud.classList.remove('listening');
       if (micActive && !isSpeaking && !isProcessing) {
         setTimeout(() => {
           try { recognition.start(); } catch(e) {}
-        }, 250);
+        }, 80); // Blitzschneller Neustart in 80ms!
       }
     };
+  }
+
+  async function triggerQuery(userText) {
+    if (isProcessing || !userText) return;
+    isProcessing = true;
+    latestTranscript = "";
+    hud.classList.remove('listening');
+    subtitle.innerText = `Najib: "${userText}"`;
+
+    // Prüfen auf Musik-Befehl oder Stopp-Befehl
+    const lower = userText.toLowerCase();
+    if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
+      closeMusic();
+      isProcessing = false;
+      const msg = "Musik gestoppt, Najib.";
+      subtitle.innerText = msg;
+      speak(msg);
+      return;
+    }
+    if (lower.startsWith("spiel ") || lower.startsWith("spiele ") || lower.includes("spiel musik") || lower.includes("mach musik") || lower.includes("lied von")) {
+      isProcessing = false;
+      await playMusicQuery(userText);
+      return;
+    }
+
+    statusText.innerText = "VERARBEITE...";
+    await askJarvis(userText);
   }
 
   function toggleMic() {
@@ -413,11 +573,11 @@
     }
     if (!micActive) {
       micActive = true;
-      playTone(620, 0.14);
+      playTone(660, 0.1);
       try { recognition.start(); } catch(e) {}
     } else {
       micActive = false;
-      playTone(320, 0.14);
+      playTone(320, 0.1);
       try { recognition.stop(); } catch(e) {}
       hud.classList.remove('listening');
       statusText.innerText = "MIKROFON PAUSIERT (KLICKEN)";
@@ -430,19 +590,17 @@
     textInput.value = '';
     window.speechSynthesis.cancel();
     isSpeaking = false;
-    isProcessing = true;
-    statusText.innerText = "LIVE-RECHERCHE...";
-    subtitle.innerText = `Najib: "${val}"`;
-    await askJarvis(val);
+    await triggerQuery(val);
   }
 
   async function getBestModels() {
     if (cachedModels) return cachedModels;
+    // Schnellste Modelle zuerst für minimale Verzögerung
     const priority = [
-      "groq/compound",
       "groq/compound-mini",
-      "openai/gpt-oss-120b",
+      "groq/compound",
       "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
       "llama-3.3-70b-versatile"
     ];
     try {
@@ -463,20 +621,26 @@
   }
 
   async function askJarvis(prompt) {
-    const nowStr = new Date().toLocaleString('de-DE', {
+    const now = new Date();
+    const nowStr = now.toLocaleString('de-DE', {
+      timeZone: 'Europe/Berlin',
       weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
     });
 
-    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man. Aktuelles Datum und Uhrzeit: ${nowStr}.
-STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
-1. KONTEXT BEHALTEN: Lies immer den bisherigen Gesprächsverlauf! Wenn der Nutzer eine Rückfrage stellt (z. B. "Wie ging es aus?", "Wann ist das nächste?", "Wer hat die Tore geschossen?"), bezieht sich das zu 100 % auf das direkt zuvor besprochene Thema oder Spiel.
-2. 100 % FAKTENPRÜFUNG: Nutze für JEDE Frage zu Sportergebnissen, Spielplänen, Wetter, Nachrichten oder Fakten zwingend die Live-Websuche. Rate NIEMALS! Prüfe das genaue Datum und Jahr (${nowStr}), damit du das tatsächliche letzte bzw. nächste Spiel nennst und keine alten Ergebnisse verwechselst.
-3. KURZ & PRÄZISE: Antworte auf Deutsch, höflich und souverän (sprich den Nutzer gelegentlich mit 'Najib' an) in 1 bis maximal 2 kurzen Sätzen.
-4. VERBOTEN: Keine Spekulationen, kein Smalltalk am Ende, keine Quellenzeichen oder Markdown.`;
+    const systemPrompt = `Du bist J.A.R.V.I.S. aus Iron Man.
+EXAKTE SYSTEMDATEN DES NUTZERS (NAJIB):
+- Aktuelle deutsche Ortszeit (MEZ/MESZ, Europe/Berlin): ${nowStr}
+- Exakter GPS-Standort des Nutzers: ${exactLocationText}
+
+STRENGE REGELN:
+1. DEUTSCHE ZEITZONE (WICHTIG!): Internationale Sportdaten (z. B. Bundesliga, Premier League, Champions League) stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um! (Beispiel: Samstag Nachmittag Bundesliga ist immer 15:30 Uhr deutsche Zeit, Abendspiel 18:30 Uhr, Champions League 21:00 Uhr!).
+2. STANDORT: Wenn der Nutzer fragt, wo er wohnt, in welcher Straße er ist oder wie das Wetter hier ist, nutze seinen exakten GPS-Standort: ${exactLocationText}.
+3. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Wann spielt der Verein wieder?").
+4. KURZ & DIREKT: Antworte auf Deutsch, höflich und souverän in maximal 1 bis 2 kurzen Sätzen ohne Smalltalk, ohne Spekulationen und ohne Quellenzeichen.`;
 
     chatHistory.push({ role: "user", content: prompt });
-    if (chatHistory.length > 12) {
-      chatHistory = chatHistory.slice(chatHistory.length - 12);
+    if (chatHistory.length > 10) {
+      chatHistory = chatHistory.slice(chatHistory.length - 10);
     }
 
     const models = await getBestModels();
@@ -535,7 +699,7 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
     statusText.innerText = "SYSTEM-FEHLER";
     subtitle.innerText = "Verbindungsproblem: " + lastErr;
     if (micActive) {
-      setTimeout(() => { try { recognition.start(); } catch(e) {} }, 1000);
+      setTimeout(() => { try { recognition.start(); } catch(e) {} }, 500);
     }
   }
 
@@ -545,7 +709,7 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'de-DE';
     utterance.pitch = parseFloat(pitchSelect.value) || 0.82;
-    utterance.rate = 0.96;
+    utterance.rate = 1.02; // Etwas flüssigeres, schnelleres Sprechtempo
 
     const all = window.speechSynthesis.getVoices();
     const chosen = all.find(v => v.name === voiceSelect.value) || availableVoices[0];
@@ -561,10 +725,10 @@ STRENGE REGELN FÜR HÖCHSTE GENAUIGKEIT & THEMENTREUE:
       isSpeaking = false;
       hud.classList.remove('speaking');
       if (micActive) {
-        statusText.innerText = "HÖRE DAUERHAFT ZU...";
+        statusText.innerText = "HÖRE SCHNELL ZU...";
         setTimeout(() => {
           try { recognition.start(); } catch(e) {}
-        }, 250);
+        }, 80);
       } else {
         statusText.innerText = "KLICKE 1X AUF DEN KERN";
       }
