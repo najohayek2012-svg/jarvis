@@ -242,8 +242,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XV</div>
-    <div class="sub-info" id="net-status">NAJIB // DIRECT SPOTIFY + AUDIO</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XVI</div>
+    <div class="sub-info" id="net-status">NAJIB // UNLIMITED ENGINE + SPOTIFY</div>
   </div>
 
   <div id="musicWidget">
@@ -475,7 +475,7 @@
       statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. Direktes Spotify-Playback und Systemsteuerung sind bereit.");
+    speak("Stimmprofil aktiv, Najib. Direktes Spotify-Playback und unbegrenzte KI-Engine sind bereit.");
   }
 
   function cleanText(raw) {
@@ -507,14 +507,17 @@
     }
   }
 
-  // Direktes Spotify-Autoplay (sucht exakten Spotify-Track-URI oder startet direkte Suche in der Spotify-App)
+  // Direktes Spotify-Autoplay (erkennt auch Spracherkennungs-Varianten wie "thizzy", "tisi", "tizzy", "dizzy")
   async function playOnSpotifyDirect(songQuery) {
-    const cleanSong = songQuery
-      .replace(/^(?:hey\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '')
+    let cleanSong = songQuery
+      .replace(/^(?:hey\s+|hi\s+|hallo\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '')
       .replace(/^(?:mach|mache|spiel|spiele|hör|höre|starte|öffne|öfne|ffne)\s+(?:bitte\s+|mal\s+|mir\s+)?/i, '')
       .replace(/(?:auf\s+spotify|bei\s+spotify|in\s+spotify|über\s+spotify|mit\s+spotify|spotify|an|ab|musik|das\s+lied|den\s+song)/gi, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
+
+    // Typische Hörfehler der deutschen Spracherkennung bei Künstlernamen glätten
+    cleanSong = cleanSong.replace(/(?:tisi|tizzy|dizzy|this is)\s+balotelli/gi, "Thizzy Balotelli");
 
     if (!cleanSong) {
       openTargetUrl('spotify:', 'Spotify App', true);
@@ -533,7 +536,7 @@
     let displayName = cleanSong;
     let previewUrl = null;
 
-    // 1. Song-Metadaten & Audio-Vorschau holen
+    // 1. Song-Metadaten & Audio-Vorschau über iTunes API (komplett kostenlos & ohne Rate-Limit)
     try {
       const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanSong)}&media=music&limit=1`);
       const data = await res.json();
@@ -549,7 +552,7 @@
       musicTitle.innerText = cleanSong;
     }
 
-    // 2. Exakten Spotify Track-Link (open.spotify.com/track/...) im Netz suchen, damit Spotify den Song direkt abspielt!
+    // 2. Exakten Spotify Track-Link suchen (mit schnellem, nicht-ausgelastetem Modell)
     let directTrackUri = null;
     try {
       const spRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -560,7 +563,7 @@
           temperature: 0,
           messages: [{
             role: "user",
-            content: `Suche den exakten Spotify Track Link (open.spotify.com/track/...) für das Lied "${displayName}". Gib NUR die URL oder die 22-stellige Track-ID zurück, sonst nichts.`
+            content: `Find the exact Spotify Track URL (open.spotify.com/track/...) for "${displayName}". Return ONLY the URL or 22-char track ID.`
           }]
         })
       });
@@ -582,10 +585,8 @@
     actionLinkBtn.innerText = `▶ ${displayName.toUpperCase()} IN SPOTIFY STARTEN`;
     actionLinkBox.style.display = 'block';
 
-    // Desktop-App aufrufen
     window.location.href = targetUri;
 
-    // Falls Nutzer kein Spotify installiert hat, läuft parallel der Audio-Stream im HUD bereit
     if (previewUrl) {
       audioPlayer.src = previewUrl;
     }
@@ -789,17 +790,17 @@
       return;
     }
 
-    // 3. Direktes Musik- & Spotify-Abspielen ("Spiel Thizzy Balotelli", "Mach ... auf Spotify an", "Spiel ... ab")
+    // 3. Direktes Musik- & Spotify-Abspielen (erkennt auch verschluckte Anfangsbuchstaben wie "piel", "ach ... an")
     const isMusicCommand =
-      lower.startsWith("spiel ") ||
-      lower.startsWith("spiele ") ||
+      /^(?:spiel|spiele|piel|spiele|hör|höre)\s+/i.test(lower) ||
       lower.includes("spiel musik") ||
       lower.includes("mach musik") ||
       lower.includes("lied von") ||
       lower.includes("auf spotify") ||
       lower.includes("bei spotify") ||
       lower.includes("in spotify") ||
-      (/(?:mach|mache|spiel|spiele)\s+.+?\s+(?:an|ab)$/i.test(lower) && !lower.includes("youtube") && !lower.includes("tiktok") && !lower.includes("instagram") && !lower.includes("netflix"));
+      lower.includes("balotelli") ||
+      (/(?:mach|mache|ach|spiel|spiele|piel)\s+.+?\s+(?:an|ab)$/i.test(lower) && !lower.includes("youtube") && !lower.includes("tiktok") && !lower.includes("instagram") && !lower.includes("netflix"));
 
     if (isMusicCommand) {
       statusText.innerText = "STARTE SPOTIFY...";
@@ -817,7 +818,7 @@
       return;
     }
 
-    // 5. KI-Anfrage
+    // 5. KI-Anfrage mit großer Modell-Rotation (inkl. Meta Llama & Qwen als Rate-Limit-Schutz!)
     statusText.innerText = "VERARBEITE...";
     await askJarvis(userText);
   }
@@ -852,12 +853,16 @@
 
   async function getBestModels() {
     if (cachedModels) return cachedModels;
+    // Große Rotation über 8 verschiedene Modelle mit getrennten Tageskontingenten
     const priority = [
       "groq/compound-mini",
       "groq/compound",
+      "llama-3.3-70b-versatile",
+      "meta-llama/llama-4-scout-17b-16e-instruct",
+      "qwen/qwen3-32b",
+      "llama-3.1-8b-instant",
       "openai/gpt-oss-20b",
-      "openai/gpt-oss-120b",
-      "llama-3.3-70b-versatile"
+      "openai/gpt-oss-120b"
     ];
     try {
       const res = await fetch("https://api.groq.com/openai/v1/models", {
@@ -867,10 +872,9 @@
       if (data && data.data) {
         const ids = data.data.map(m => m.id);
         const found = priority.filter(p => ids.includes(p));
-        if (found.length) {
-          cachedModels = found;
-          return cachedModels;
-        }
+        const extra = ids.filter(id => !found.includes(id) && !id.includes('whisper') && !id.includes('guard') && !id.includes('tts'));
+        cachedModels = [...found, ...extra];
+        if (cachedModels.length) return cachedModels;
       }
     } catch (e) {}
     return priority;
@@ -896,8 +900,8 @@ STRENGE REGELN:
 5. KURZ & DIREKT: Antworte auf Deutsch, höflich und souverän in maximal 1 bis 2 kurzen Sätzen ohne Smalltalk.`;
 
     chatHistory.push({ role: "user", content: prompt });
-    if (chatHistory.length > 10) {
-      chatHistory = chatHistory.slice(chatHistory.length - 10);
+    if (chatHistory.length > 6) {
+      chatHistory = chatHistory.slice(chatHistory.length - 6);
     }
 
     const models = await getBestModels();
@@ -906,16 +910,18 @@ STRENGE REGELN:
     for (const modelName of models) {
       try {
         const isCompound = modelName.includes("compound");
+        const isGptOss = modelName.includes("gpt-oss");
         const bodyObj = {
           model: modelName,
           temperature: 0.1,
+          max_tokens: 220,
           messages: [
             { role: "system", content: systemPrompt },
             ...chatHistory
           ]
         };
 
-        if (!isCompound) {
+        if (isGptOss) {
           bodyObj.tools = [{ type: "browser_search" }];
           bodyObj.tool_choice = "auto";
         }
