@@ -123,7 +123,7 @@
 
   #subtitle {
     margin-top: 10px;
-    max-width: 720px;
+    max-width: 760px;
     text-align: center;
     font-size: 1.12rem;
     font-weight: 600;
@@ -242,8 +242,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XVIII</div>
-    <div class="sub-info" id="net-status">NAJIB // GEMINI 3.5 + MULTI-BRAIN</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XIX</div>
+    <div class="sub-info" id="net-status">NAJIB // TURBO + FULL SPEECH</div>
   </div>
 
   <div id="musicWidget">
@@ -283,8 +283,8 @@
       <span class="label-tiny">KI-Gehirn:</span>
       <select id="brainSelect" onchange="onBrainChange()">
         <option value="gemini">Google Gemini (Gratis-Key)</option>
-        <option value="groq">Groq (Gratis-Key aktiv)</option>
         <option value="openai">ChatGPT / OpenAI (Key)</option>
+        <option value="groq">Groq (Gratis-Key aktiv)</option>
       </select>
     </div>
     <div>
@@ -339,8 +339,8 @@
   let isProcessing = false;
   let chatHistory = [];
   let exactLocationText = "Standort noch nicht freigegeben";
+  let keepAliveTimer = null;
 
-  // Automatisch auf Gemini stellen, falls ein Gemini-Key gespeichert wurde
   const savedBrain = localStorage.getItem('jarvis_brain') || (localStorage.getItem('jarvis_key_gemini') ? 'gemini' : 'groq');
   brainSelect.value = savedBrain;
 
@@ -349,7 +349,7 @@
 
   function updateBrainBadge() {
     const b = brainSelect.value;
-    if (b === 'gemini') netStatus.innerText = "NAJIB // GEHIRN: GOOGLE GEMINI 3.5";
+    if (b === 'gemini') netStatus.innerText = "NAJIB // GEHIRN: GOOGLE GEMINI TURBO";
     else if (b === 'openai') netStatus.innerText = "NAJIB // GEHIRN: CHATGPT (OPENAI)";
     else netStatus.innerText = "NAJIB // GEHIRN: GROQ MULTI-AI";
   }
@@ -379,7 +379,7 @@
     const b = brainSelect.value;
     if (b === 'groq') {
       const cur = localStorage.getItem('jarvis_key_groq') || DEFAULT_GROQ_KEY;
-      const val = prompt("Groq API-Key (beginnt mit gsk_...):", cur);
+      const val = prompt("Groq API-Key eingeben (beginnt mit gsk_...):", cur);
       if (val && val.trim()) {
         localStorage.setItem('jarvis_key_groq', val.trim());
         cachedModels = null;
@@ -387,7 +387,7 @@
       }
     } else if (b === 'gemini') {
       const cur = localStorage.getItem('jarvis_key_gemini') || "";
-      const val = prompt("Kostenlosen Google Gemini API-Key eingeben (beginnt mit AIza...):", cur);
+      const val = prompt("Kostenlosen Google Gemini API-Key eingeben (beginnt mit AQ... oder AIza...):", cur);
       if (val && val.trim()) {
         localStorage.setItem('jarvis_key_gemini', val.trim());
         cachedGeminiModels = null;
@@ -798,7 +798,7 @@
             try { recognition.stop(); } catch(e) {}
             triggerQuery(latestTranscript);
           }
-        }, 1150);
+        }, 1050);
       }
     };
 
@@ -890,6 +890,7 @@
 
   function toggleMic() {
     if (isSpeaking) {
+      clearInterval(keepAliveTimer);
       window.speechSynthesis.cancel();
       isSpeaking = false;
       hud.classList.remove('speaking');
@@ -911,6 +912,7 @@
     const val = textInput.value.trim();
     if (!val) return;
     textInput.value = '';
+    clearInterval(keepAliveTimer);
     window.speechSynthesis.cancel();
     isSpeaking = false;
     await triggerQuery(val);
@@ -974,8 +976,11 @@
     return priority;
   }
 
-  // Google Gemini Gehirn (mit automatischer Modell-Erkennung wie gemini-3.5-flash-lite & Google-Suche!)
-  async function callGeminiBrain(systemPrompt) {
+  function needsLiveWebSearch(text) {
+    return /(?:heute|morgen|gestern|aktuell|gerade|jetzt|wetter|temperatur|regen|uhr|wann|spiel|spielt|ergebnis|tabelle|bundesliga|champions|real madrid|barcelona|bayern|manchester|nachrichten|news|preis|kurs|bitcoin|wer ist|wie steht)/i.test(text);
+  }
+
+  async function callGeminiBrain(systemPrompt, prompt) {
     const key = getActiveKey('gemini');
     if (!key) throw new Error("Kein Gemini-Key hinterlegt. Klicke unten links auf KEY SETZEN.");
 
@@ -986,18 +991,23 @@
 
     const models = await getGeminiModels(key);
     let lastErr = "Unbekannter Gemini-Fehler";
+    const useSearch = needsLiveWebSearch(prompt);
 
     for (const modelId of models) {
       try {
+        const payload = {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: contents,
+          generationConfig: { temperature: 0.1, maxOutputTokens: 1000 }
+        };
+        if (useSearch) {
+          payload.tools = [{ googleSearch: {} }];
+        }
+
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${key}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: contents,
-            tools: [{ googleSearch: {} }],
-            generationConfig: { temperature: 0.1, maxOutputTokens: 250 }
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok || data.error) {
@@ -1026,6 +1036,7 @@
       },
       body: JSON.stringify({
         model: "gpt-4o-mini-search-preview",
+        max_tokens: 800,
         messages: [
           { role: "system", content: systemPrompt },
           ...chatHistory
@@ -1050,11 +1061,11 @@ EXAKTE SYSTEMDATEN DES NUTZERS (NAJIB):
 - Exakter Standort des Nutzers: ${exactLocationText}
 
 STRENGE REGELN:
-1. DU KANNST WEBSEITEN & APPS ÖFFNEN! Selbst wenn die Spracherkennung Wörter leicht verschluckt (z. B. "ffne youub" = "öffne YouTube"), erkenne die Absicht! Schreibe dann am Anfang deiner Antwort zwingend den Befehl [OPEN:https://www.beispiel.de] (z. B. [OPEN:https://www.youtube.com] für YouTube, [OPEN:spotify:] für Spotify, [OPEN:ms-calculator:] für Rechner) und antworte kurz "Ich öffne das für dich, Najib." Sage NIEMALS "Ich bin ein Textmodell"!
+1. DU KANNST WEBSEITEN & APPS ÖFFNEN! Selbst wenn die Spracherkennung Wörter leicht verschluckt (z. B. "ffne youub" = "öffne YouTube"), erkenne die Absicht! Schreibe dann am Anfang deiner Antwort zwingend den Befehl [OPEN:https://www.beispiel.de] und antworte kurz "Ich öffne das für dich, Najib." Sage NIEMALS "Ich bin ein Textmodell"!
 2. DEUTSCHE ZEITZONE: Internationale Sportdaten stehen im Internet oft in UTC oder UK-Zeit (1 Stunde früher). Rechne ALLE Anstoßzeiten IMMER zwingend in die deutsche Ortszeit (Europe/Berlin, aktuell ${nowStr}) um!
 3. STANDORT: Nutze bei Fragen zum Standort, Wetter oder zur Umgebung immer den Standort: ${exactLocationText}.
 4. KONTEXT BEHALTEN: Merke dir das vorherige Thema für Rückfragen ("Wie ging es aus?", "Wann spielt der Verein wieder?").
-5. KURZ & DIREKT: Antworte auf Deutsch, höflich und souverän in maximal 1 bis 2 kurzen Sätzen ohne Smalltalk.`;
+5. VOLLSTÄNDIGE SÄTZE: Antworte auf Deutsch, höflich und souverän in 1 bis 2 vollständigen, abgeschlossenen Sätzen (immer mit Punkt am Ende, niemals mitten im Satz abbrechen!).`;
 
     chatHistory.push({ role: "user", content: prompt });
     if (chatHistory.length > 6) {
@@ -1065,7 +1076,7 @@ STRENGE REGELN:
 
     if (activeBrain === 'gemini') {
       try {
-        const rawReply = await callGeminiBrain(systemPrompt);
+        const rawReply = await callGeminiBrain(systemPrompt, prompt);
         finishReply(rawReply);
         return;
       } catch (err) {
@@ -1100,7 +1111,7 @@ STRENGE REGELN:
         const bodyObj = {
           model: modelName,
           temperature: 0.1,
-          max_tokens: 220,
+          max_tokens: 700,
           messages: [
             { role: "system", content: systemPrompt },
             ...chatHistory
@@ -1162,38 +1173,68 @@ STRENGE REGELN:
     speak(reply);
   }
 
+  // Satzweise Sprachausgabe + Browser-Keepalive verhindert abgeschnittene Enden bei Online-Stimmen!
   function speak(text) {
+    clearInterval(keepAliveTimer);
     window.speechSynthesis.cancel();
+
     const spokenText = text.replace(/Najib/gi, "Nagib");
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.lang = 'de-DE';
-    utterance.pitch = parseFloat(pitchSelect.value) || 0.82;
-    utterance.rate = 1.02;
+    const sentences = spokenText.match(/[^.!?]+[.!?]*/g) || [spokenText];
+    const cleanSentences = sentences.map(s => s.trim()).filter(s => s.length > 0);
 
     const all = window.speechSynthesis.getVoices();
     const chosen = all.find(v => v.name === voiceSelect.value) || availableVoices[0];
-    if (chosen) utterance.voice = chosen;
+    const pitchVal = parseFloat(pitchSelect.value) || 0.82;
 
-    utterance.onstart = () => {
-      isSpeaking = true;
-      hud.classList.remove('listening');
-      hud.classList.add('speaking');
-      statusText.innerText = "J.A.R.V.I.S. SPRICHT";
-    };
-    utterance.onend = () => {
-      isSpeaking = false;
-      hud.classList.remove('speaking');
-      if (micActive) {
-        statusText.innerText = "HÖRE SCHNELL ZU...";
-        setTimeout(() => {
-          try { recognition.start(); } catch(e) {}
-        }, 80);
-      } else {
-        statusText.innerText = "KLICKE 1X AUF DEN KERN";
+    isSpeaking = true;
+    hud.classList.remove('listening');
+    hud.classList.add('speaking');
+    statusText.innerText = "J.A.R.V.I.S. SPRICHT";
+
+    // Verhindert den bekannten Chromium/Edge-Bug, bei dem Online-Stimmen nach 14 Sekunden abbrechen
+    keepAliveTimer = setInterval(() => {
+      if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.resume();
       }
-    };
+    }, 10000);
 
-    window.speechSynthesis.speak(utterance);
+    let idx = 0;
+    function speakNext() {
+      if (!isSpeaking || idx >= cleanSentences.length) {
+        clearInterval(keepAliveTimer);
+        isSpeaking = false;
+        hud.classList.remove('speaking');
+        if (micActive) {
+          statusText.innerText = "HÖRE SCHNELL ZU...";
+          setTimeout(() => {
+            try { recognition.start(); } catch(e) {}
+          }, 80);
+        } else {
+          statusText.innerText = "KLICKE 1X AUF DEN KERN";
+        }
+        return;
+      }
+
+      const utt = new SpeechSynthesisUtterance(cleanSentences[idx]);
+      utt.lang = 'de-DE';
+      utt.pitch = pitchVal;
+      utt.rate = 1.02;
+      if (chosen) utt.voice = chosen;
+
+      utt.onend = () => {
+        idx++;
+        speakNext();
+      };
+      utt.onerror = () => {
+        idx++;
+        speakNext();
+      };
+
+      window.speechSynthesis.speak(utt);
+    }
+
+    speakNext();
   }
 </script>
 </body>
