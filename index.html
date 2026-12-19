@@ -217,8 +217,8 @@
   </div>
 
   <div class="hud-header-right">
-    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XI</div>
-    <div class="sub-info" id="net-status">NAJIB // PC & WEB CONTROL</div>
+    <div class="clock" style="font-size: 1.05rem;">J.A.R.V.I.S. // MARK XII</div>
+    <div class="sub-info" id="net-status">NAJIB // FULL SYSTEM ACCESS</div>
   </div>
 
   <div id="musicWidget">
@@ -442,7 +442,7 @@
       statusText.innerText = micActive ? "HÖRE SCHNELL ZU..." : "KLICKE 1X AUF DEN KERN";
       return;
     }
-    speak("Stimmprofil aktiv, Najib. PC-Steuerung, Web-Befehle und Audio-Stream sind einsatzbereit.");
+    speak("Stimmprofil aktiv, Najib. PC-Steuerung und Web-Zugriff sind bereit.");
   }
 
   function cleanText(raw) {
@@ -455,27 +455,49 @@
       .trim();
   }
 
-  // PC- & WEB-STEUERUNG: Erkennt Befehle wie "Öffne YouTube", "Starte Taschenrechner", "Suche nach...", "Öffne WhatsApp"
-  function handleSystemCommand(userText) {
-    const lower = userText.toLowerCase().replace(/[.!?]+$/, '').trim();
+  // Zuverlässiges Öffnen von Links & Windows-Apps auch in der Desktop-App (PWA)
+  function openTargetUrl(url, isAppUri) {
+    if (isAppUri) {
+      const a = document.createElement('a');
+      a.href = url;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    const win = window.open(url, '_blank');
+    if (!win || win.closed || typeof win.closed === 'undefined') {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  }
 
-    // Suchbefehle auf YouTube oder Google
-    const ytSearchMatch = lower.match(/^(?:suche|such|finde)\s+(?:auf\s+youtube\s+(?:nach\s+)?|nach\s+)(.+?)(?:\s+auf\s+youtube)?$/i);
-    if (lower.includes("auf youtube") && (lower.startsWith("suche") || lower.startsWith("such") || lower.startsWith("öffne"))) {
-      const q = userText.replace(/^(?:suche|such|öffne|auf youtube|nach)\s+/gi, '').replace(/\s+auf\s+youtube$/i, '').trim();
-      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank');
-      return `Ich öffne die YouTube-Suche für ${q}, Najib.`;
+  function handleSystemCommand(userText) {
+    // Vorangestelltes "Jarvis" oder "Hey Jarvis" entfernen
+    const cleaned = userText.replace(/^(?:hey\s+|hi\s+|hallo\s+|ok\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '').trim();
+    const lower = cleaned.toLowerCase().replace(/[.!?]+$/, '').trim();
+
+    if (lower.includes("youtube") && (lower.includes("suche") || lower.includes("such") || lower.includes("nach"))) {
+      const q = cleaned.replace(/(?:suche|such|öffne|auf youtube|youtube|nach|bitte|mal)/gi, '').trim();
+      if (q) {
+        openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, false);
+        return `Ich öffne die YouTube-Suche für ${q}, Najib.`;
+      }
     }
 
     const googleSearchMatch = lower.match(/^(?:google|suche nach|such nach|suche)\s+(.+)$/i);
     if (googleSearchMatch && !lower.includes("youtube")) {
       const q = googleSearchMatch[1].trim();
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+      openTargetUrl(`https://www.google.com/search?q=${encodeURIComponent(q)}`, false);
       return `Ich habe die Google-Suche für ${q} geöffnet, Najib.`;
     }
 
-    // Direktes Öffnen von Webseiten & Windows-System-Apps
-    const openMatch = lower.match(/^(?:öffne|starte|mach|mache|zeig|zeige|geh auf|gehe auf)\s+(?:bitte\s+|mal\s+|mir\s+|den\s+|die\s+|das\s+)*(.+?)(?:\s+auf|\s+an)?$/i);
+    const openMatch = lower.match(/^(?:kannst du\s+|würdest du\s+)?(?:bitte\s+|mal\s+)?(?:öffne|oeffne|starte|mach|mache|zeig|zeige|geh auf|gehe auf)\s+(?:bitte\s+|mal\s+|mir\s+|den\s+|die\s+|das\s+)*(.+?)(?:\s+auf|\s+an|\s+öffnen|\s+starten)?$/i);
     if (!openMatch) return null;
 
     const target = openMatch[1].trim();
@@ -499,12 +521,11 @@
 
     for (const item of webTargets) {
       if (item.keys.some(k => target === k || target.includes(k))) {
-        window.open(item.url, '_blank');
+        openTargetUrl(item.url, false);
         return `Ich öffne ${item.name}, Najib.`;
       }
     }
 
-    // Windows Desktop-Apps über System-Protokolle
     const desktopApps = [
       { keys: ['taschenrechner', 'rechner', 'calculator'], uri: 'ms-calculator:', name: 'den Taschenrechner' },
       { keys: ['einstellungen', 'systemsteuerung', 'settings'], uri: 'ms-settings:', name: 'die Windows-Einstellungen' },
@@ -525,14 +546,13 @@
 
     for (const app of desktopApps) {
       if (app.keys.some(k => target === k || target.includes(k))) {
-        window.location.href = app.uri;
+        openTargetUrl(app.uri, true);
         return `Ich starte ${app.name} auf deinem PC, Najib.`;
       }
     }
 
-    // Wenn eine Domain genannt wurde (z. B. "öffne bild.de")
     if (/^[a-z0-9-]+\.[a-z]{2,}$/i.test(target)) {
-      window.open(`https://${target}`, '_blank');
+      openTargetUrl(`https://${target}`, false);
       return `Ich öffne ${target}, Najib.`;
     }
 
@@ -540,7 +560,7 @@
   }
 
   async function playMusicQuery(query) {
-    const cleanQuery = query.replace(/^(spiel|spiele|mach|mache|hör|höre|musik|lied|song|bitte|mal|mir|von|an|ab)\s+/gi, '').trim() || query;
+    const cleanQuery = query.replace(/^(?:hey\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]*/i, '').replace(/^(spiel|spiele|mach|mache|hör|höre|musik|lied|song|bitte|mal|mir|von|an|ab)\s+/gi, '').trim() || query;
     musicWidget.style.display = 'block';
     musicTitle.innerText = `Suche: ${cleanQuery}...`;
     ytFallback.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`;
@@ -561,7 +581,7 @@
     } catch (e) {}
 
     musicTitle.innerText = cleanQuery;
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`, '_blank');
+    openTargetUrl(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanQuery)}`, false);
     const msg = `Ich habe die Suche für ${cleanQuery} auf YouTube geöffnet, Najib.`;
     subtitle.innerText = msg;
     speak(msg);
@@ -652,7 +672,6 @@
 
     const lower = userText.toLowerCase();
 
-    // 1. Adresse per Sprache kalibrieren
     const addrMatch = userText.match(/(?:ich wohne|ich bin|meine adresse ist|hausnummer|bei nummer|ich bin bei)\s+(.+)/i);
     if (addrMatch && (lower.includes("hausnummer") || lower.includes("straße") || lower.includes("strasse") || lower.includes("wohne") || /\d{1,3}[a-z]?/i.test(addrMatch[1]))) {
       let corrected = addrMatch[1].replace(/[.!?]+$/, '').trim();
@@ -671,7 +690,6 @@
       return;
     }
 
-    // 2. Musik stoppen oder starten
     if (lower.includes("musik stopp") || lower.includes("stopp die musik") || lower.includes("musik aus")) {
       closeMusic();
       isProcessing = false;
@@ -686,7 +704,6 @@
       return;
     }
 
-    // 3. PC-Apps & Webseiten öffnen
     const sysReply = handleSystemCommand(userText);
     if (sysReply) {
       isProcessing = false;
@@ -695,7 +712,6 @@
       return;
     }
 
-    // 4. Normale KI-Frage mit Echtzeit-Suche
     statusText.innerText = "VERARBEITE...";
     await askJarvis(userText);
   }
